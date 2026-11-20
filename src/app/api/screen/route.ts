@@ -1,6 +1,7 @@
 import { allowed, deny, pinOf } from "@/lib/auth";
 import { readAll } from "@/lib/supabase";
 import { buildScreen } from "@/lib/screen";
+import { memo } from "@/lib/memo";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ async function weather(loc?: Loc) {
 export async function GET(req: Request) {
   if (!(await allowed(req))) return deny();
   try {
-    const kv = await readAll(pinOf(req));
+    const pin = pinOf(req);
+    const kv = await memo(`screen:${pin}`, 4000, () => readAll(pin));          // several screens asking at once cost one trip to the database
     return Response.json(buildScreen(kv, await weather(kv["config:location"]?.v as Loc | undefined), Date.now()));
   } catch { return Response.json({ error: "storage" }, { status: 502 }); }
 }
