@@ -8,9 +8,10 @@ export function visibleSpeaker(name: string, visible?: string[] | null): boolean
   return visible.some((v) => norm(v) === n);
 }
 
-/** Home controls: your own pick from Permuta when there is one (an empty pick shows none), otherwise the music ones. */
-export function homeSpeaker(name: string, home: string[] | null | undefined, visible?: string[] | null): boolean {
-  if (Array.isArray(home)) { const n = norm(name); return home.some((v) => norm(v) === n); }
+/** Home controls: your own pick from Permuta when there is one (an empty pick shows none), otherwise the music ones.
+ *  The pick holds Home Assistant entity ids, so two speakers sharing a name stay apart; older picks of names still match by name. */
+export function homeSpeaker(id: string, name: string, home: string[] | null | undefined, visible?: string[] | null): boolean {
+  if (Array.isArray(home)) { const n = norm(name); return home.some((v) => v === id || (!v.startsWith("media_player.") && norm(v) === n)); }
   return visibleSpeaker(name, visible);
 }
 

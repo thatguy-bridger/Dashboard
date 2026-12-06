@@ -111,7 +111,7 @@ export function HomePage(p: SceneProps) {
   const tm = useTimers(call, p.now);
   const [pop, setPop] = useState<Pop | null>(null);
   const vis = p.data?.screen?.visibleSpeakers, homePick = p.data?.screen?.homeSpeakers;
-  const devices = useMemo(() => (home?.devices ?? []).filter((d) => d.kind !== "display" && (d.kind !== "media" || homeSpeaker(d.name, homePick, vis))), [home, vis, homePick]);
+  const devices = useMemo(() => (home?.devices ?? []).filter((d) => d.kind !== "display" && (d.kind !== "media" || homeSpeaker(d.id, d.name, homePick, vis))), [home, vis, homePick]);
   const lights = devices.filter((d) => d.kind === "light" || d.kind === "plug");
   const roomNames = useMemo(() => { const seen: string[] = []; for (const r of [...(home?.rooms ?? []), ...devices.map((d) => d.room)]) if (r && !seen.includes(r) && !p.hideRooms.includes(r)) seen.push(r); return seen; }, [home, devices, p.hideRooms]);
   const anyOn = lights.some((l) => l.on), away = !!home?.away;

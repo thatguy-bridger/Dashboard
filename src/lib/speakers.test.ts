@@ -16,8 +16,13 @@ test("the output is the one playing, else the preferred, else the first you use"
 });
 
 test("home speakers follow the music list until Permuta sends a pick of its own", () => {
-  assert.equal(homeSpeaker("Den", null, ["Den"]), true);
-  assert.equal(homeSpeaker("Kitchen", undefined, ["Den"]), false);
-  assert.equal(homeSpeaker("Kitchen", ["kitchen"], ["Den"]), true);
-  assert.equal(homeSpeaker("Den", [], ["Den"]), false);
+  assert.equal(homeSpeaker("media_player.den", "Den", null, ["Den"]), true);
+  assert.equal(homeSpeaker("media_player.k", "Kitchen", undefined, ["Den"]), false);
+  assert.equal(homeSpeaker("media_player.k", "Kitchen", ["kitchen"], ["Den"]), true);
+  assert.equal(homeSpeaker("media_player.den", "Den", [], ["Den"]), false);
+});
+
+test("two speakers with one name are picked by their entity", () => {
+  assert.equal(homeSpeaker("media_player.bedroom", "Bedroom speaker", ["media_player.bedroom"]), true);
+  assert.equal(homeSpeaker("media_player.bedroom_2", "Bedroom speaker", ["media_player.bedroom"]), false);
 });
