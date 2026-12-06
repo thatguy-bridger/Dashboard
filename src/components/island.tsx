@@ -11,6 +11,8 @@ import type { Ev } from "@/lib/types";
 import { useLayers } from "@/lib/useLayers";
 import { ArtTile } from "./widgets";
 import { Icon, type IconName } from "./Icon";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 // The dynamic island: one main item (the most pressing thing from OTHER pages) with small satellites beside it. Soft, not bouncy: the pill morphs between sizes with a
 // gentle spring (CSS width / height / radius), its content cross-fades with a little blur, satellites slide and scale in and out with a short stagger, and the island
@@ -151,7 +153,8 @@ function ExpandedCard({ main, music, now, events, act, control, onGo }: { main: 
       <>
         <div className="cap">{toStart <= 0 ? "Happening now" : "Starts in"}</div>
         <div className="isl-count">{toStart <= 0 ? "Now" : countdown(toStart)}</div>
-        <div className="isl-ctitle clamp">{ev.title}</div>
+        <div className="isl-ctitle clamp">{splitTag(ev.title).name}</div>
+        <EvTags tags={splitTag(ev.title).tags} color={ev.color} />
         <div className="small">{fmtTime(ev.start * 1000)} – {fmtTime(ev.end * 1000)}{ev.location ? ` · ${ev.location}` : ""}</div>
       </>
     );

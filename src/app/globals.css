@@ -663,3 +663,14 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .sc.music .mmeta.entering > .cap, .sc.music .mmeta.entering > .track, .sc.music .mmeta.entering > .artists, .sc.music .mmeta.entering > .album, .sc.music .mmeta.entering > .lyrics { animation: metaIn 450ms cubic-bezier(.2,.8,.2,1) 1150ms both; }
 @keyframes metaIn { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
 @media (prefers-reduced-motion: reduce) { .astack .acard { transition: none; animation: none; } .sc.music .mmeta.entering > * { animation: none !important; } }
+
+/* event tags: "(Crescent 1st Ward) Church" shows as "Church" with a small #Crescent 1st Ward under it (lib/evtitle.ts) */
+.ev-tags { display: block; font-size: calc(1.45 * var(--u)); font-weight: 600; line-height: 1.2; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .01em; }
+.ev-tags.big { font-size: calc(2 * var(--u)); margin-top: calc(.4 * var(--u)); }
+.ev-tags.inline { display: inline; margin-left: calc(.9 * var(--u)); }
+.ev-tag + .ev-tag { margin-left: calc(1 * var(--u)); }
+.ev-tag i { font-style: normal; color: var(--c, var(--accent)); margin-right: .08em; }
+.tl-event.tagged { padding-top: calc(.8 * var(--u)); padding-bottom: calc(.8 * var(--u)); gap: calc(.1 * var(--u)); }
+.tl-event .ev-tags { flex-shrink: 0; }
+.tl-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.timeline.compact.tagged { --lane-h: calc(10.2 * var(--u)); }       /* room for a two-line name and its #tag */

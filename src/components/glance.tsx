@@ -15,6 +15,8 @@ import { ArtTile, Dot, Progress } from "@/components/widgets";
 import type { Forecast } from "@/lib/forecast";
 import type { Ev } from "@/lib/types";
 import type { SceneProps } from "@/scenes/types";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 const greeting = (h: number) => (h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 const weekday = (ms: number) => new Date(ms).toLocaleDateString([], { weekday: "long" });
@@ -67,7 +69,7 @@ function EventRows({ events, now, max, showDay }: { events: Ev[]; now: number; m
           <div key={i} className={`gl-row ${on ? "on" : ""}`}>
             <div className="gl-when">{e.allDay ? "All day" : on ? "Now" : showDay ? when(e, now) : fmtTime(e.start * 1000)}</div>
             <Dot color={e.color} />
-            <div className="gl-what"><div className="mid clamp1">{e.title}</div>{e.location && <div className="small clamp1">{e.location}</div>}</div>
+            <div className="gl-what"><div className="mid clamp1">{splitTag(e.title).name}</div>{e.location && <div className="small clamp1">{e.location}</div>}</div>
           </div>
         );
       })}
@@ -157,7 +159,8 @@ export function UpcomingGlance(p: SceneProps) {
         {next ? (
           <div className="card gl-card gl-next">
             <div className="gl-next-when">{next.allDay ? "All day" : next.start * 1000 <= p.now ? `Now · until ${fmtTime(next.end * 1000)}` : ahead ? fmtTime(next.start * 1000) : `${until(next.start, p.now)} · ${fmtTime(next.start * 1000)}`}</div>
-            <div className="gl-next-title clamp2"><Dot color={next.color} />{next.title}</div>
+            <div className="gl-next-title clamp2"><Dot color={next.color} />{splitTag(next.title).name}</div>
+            <EvTags tags={splitTag(next.title).tags} color={next.color} className="big" />
             {next.location && <div className="mid soft clamp1">{next.location}</div>}
           </div>
         ) : (

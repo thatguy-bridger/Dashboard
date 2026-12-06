@@ -21,9 +21,9 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
   const ev = (title: string, startMin: number, durMin: number, color: string, extra = {}) => ({ title, start: m(startMin), end: m(startMin + durMin), color, ...extra });
   const events = [
     ev(long ? "Rebroadcast: Worldwide Devotional for Young Adults - Churchwide Events" : "Chemistry", s === "soon" ? 8 : 130, 60, "#b48cff", { location: "Room 214" }),
-    ev("(Dad's Ward) Church - Second Sunday", 600, 180, "#ffd60a"),
+    ev("(Dad's Ward) Church - Second Sunday", 200, 120, "#ffd60a"),
     ev(long ? LONG_EVENT : "Service club", 720, 60, "#ff8a65"),
-    ev("(Mom's Ward) Church - Second Sunday", 900, 180, "#ffd60a"),
+    ev("(Crescent 1st Ward) Church - First Sunday", 250, 90, "#ffd60a"),
     ev("Mission prep", 1000, 60, "#ffd60a"),
   ];
   const music = (playing: boolean) => ({ trackId: "mock1", playing, track: long ? LONG_SONG : "NEW DROP", artist: "Don Toliver, Kali Uchis", artists: ["Don Toliver", "Kali Uchis"], album: "Hardstone Psycho", art: "/mock-art-a.svg", progress: 60 + (Math.floor(now / 1000) % 90), duration: 217, at: now - (playing ? 0 : 20000), device: "Bridger's Speakers", volume: 0.4, palette: ["#e8943a", "#c8554a", "#5b6fb5"], next: { id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg", duration: 190, palette: ["#2f8f7a", "#7bd0b3"], lyricsId: "mock2" }, queue: [{ id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg" }, { id: "mock3", track: "Midnight Drive", artist: "The Weeknd", art: "/mock-art-c.svg" }, { id: "mock4", track: "Golden Hour", artist: "JVKE", art: "/mock-art-a.svg" }, { id: "mock5", track: "Sunflower", artist: "Post Malone, Swae Lee", art: "/mock-art-b.svg" }, { id: "mock6", track: "Blinding Lights", artist: "The Weeknd", art: "/mock-art-c.svg" }] });

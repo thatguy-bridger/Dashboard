@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { WELCOME_MS, GOODBYE_MS, type WelcomeInfo } from "@/lib/welcome";
 import { Icon, type IconName } from "./Icon";
+import { splitTag } from "@/lib/evtitle";
 
 /** Coming home: a calm full-screen welcome for about eight seconds, then it fades away on its own. `hold` (test harness) keeps it up. */
 export function Welcome({ info, onDone, hold }: { info: WelcomeInfo; onDone: () => void; hold?: boolean }) {
@@ -19,7 +20,7 @@ export function Welcome({ info, onDone, hold }: { info: WelcomeInfo; onDone: () 
         <div className="welcome-title">{info.greeting}</div>
         <div className="welcome-rows">
           {info.weather && <div className="welcome-row"><Icon name={info.weather.icon as IconName} /><span>{info.weather.temp}° outside</span></div>}
-          {next && <div className="welcome-row"><Icon name="calendar" /><span>{next.startsIn <= 0 ? "Now" : next.startsIn < 60 ? `In ${next.startsIn} min` : fmtTime(next.at)} · {next.title}</span></div>}
+          {next && <div className="welcome-row"><Icon name="calendar" /><span>{next.startsIn <= 0 ? "Now" : next.startsIn < 60 ? `In ${next.startsIn} min` : fmtTime(next.at)} · {splitTag(next.title).name}</span></div>}
           {info.unread > 0 && <div className="welcome-row"><Icon name="mail" /><span>{info.unread} unread</span></div>}
         </div>
       </div>

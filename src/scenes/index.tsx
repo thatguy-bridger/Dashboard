@@ -13,6 +13,8 @@ import { AlbumLine, ArtistsLine, ArtTile, Clock, DateLine, Dot, EventList, Progr
 import { PlayEntry, PlayPanel } from "@/components/playpanel";
 import { parseSchool } from "@/lib/sources/school";
 import type { SceneProps } from "./types";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 const greeting = (h: number) => (h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 
@@ -80,7 +82,8 @@ function Soon(p: SceneProps) {
           <div className="rtext"><div className="cap">{started ? "Happening now" : "Starts in"}</div><div className="count">{started ? "Now" : countdown(toStart)}</div></div>
         </div>
         <div className="sinfo">
-          <div className="stitle clamp3"><Dot color={e.color} />{e.title}</div>
+          <div className="stitle clamp3"><Dot color={e.color} />{splitTag(e.title).name}</div>
+          <EvTags tags={splitTag(e.title).tags} color={e.color} className="big" />
           <div className="mid soft">{fmtTime(e.start * 1000)} – {fmtTime(e.end * 1000)}{e.location ? ` · ${e.location}` : ""}</div>
           
         </div>
@@ -98,7 +101,8 @@ function Day(p: SceneProps) {
         {next ? (
           <div className="card nextcard">
             <div className="cap">{next.start * 1000 <= p.now ? "Happening now" : `Next · ${until(next.start, p.now)}`}</div>
-            <div className="stitle clamp3"><Dot color={next.color} />{next.title}</div>
+            <div className="stitle clamp3"><Dot color={next.color} />{splitTag(next.title).name}</div>
+            <EvTags tags={splitTag(next.title).tags} color={next.color} className="big" />
             <div className="mid soft">{when(next, p.now)}{next.location ? ` · ${next.location}` : ""}</div>
             
           </div>
@@ -136,7 +140,7 @@ function Night(p: SceneProps) {
   return (
     <div className="sc night">
       <Clock now={p.now} className="night-clock" />
-      {next && <div className="small" style={{ marginTop: "calc(2 * var(--u))" }}>{when(next, p.now)} · {next.title}</div>}
+      {next && <div className="small" style={{ marginTop: "calc(2 * var(--u))" }}>{when(next, p.now)} · {splitTag(next.title).name}</div>}
     </div>
   );
 }
@@ -148,7 +152,7 @@ function Away(p: SceneProps) {
       <div className="cap">Away</div>
       
       <div className="row" style={{ marginTop: "calc(3 * var(--u))" }}><WeatherCard w={p.data?.weather ?? null} /></div>
-      {next && <div className="small" style={{ marginTop: "calc(3 * var(--u))" }}>Next · {next.title} · {when(next, p.now)}</div>}
+      {next && <div className="small" style={{ marginTop: "calc(3 * var(--u))" }}>Next · {splitTag(next.title).name} · {when(next, p.now)}</div>}
     </div>
   );
 }

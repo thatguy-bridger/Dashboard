@@ -3,6 +3,8 @@ import { rgbVar } from "@/lib/color";
 import { useEffect, useRef, useState } from "react";
 import { fmtTime, hourLabel } from "@/lib/format";
 import type { Ev } from "@/lib/types";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 const HOUR = 3600000;
 const MIN_BLOCK_PX = 128;      // an event block is never narrower than this, so its title stays readable
@@ -37,14 +39,15 @@ export function Timeline({ events, now, compact }: { events: Ev[]; now: number; 
   const ticks: number[] = []; for (let t = Math.ceil(from / HOUR) * HOUR; t <= to; t += HOUR) ticks.push(t);
   const next = shown.find((e) => e.end * 1000 > now);
   return (
-    <div ref={ref} className={`timeline ${compact ? "compact" : ""}`} style={{ ["--lanes" as string]: lanes }} data-area="timeline">
+    <div ref={ref} className={`timeline ${compact ? "compact" : ""} ${placed.some((p) => splitTag(p.e.title).tags.length) ? "tagged" : ""}`} style={{ ["--lanes" as string]: lanes }} data-area="timeline">
       <div className="tl-track">
         {ticks.map((t) => <div key={t} className="tl-tick" style={{ left: `${pct(t)}%` }}><span>{hourLabel(new Date(t).getHours())}</span></div>)}
         {placed.map(({ e, lane, left, width }, i) => {
-          const on = e === next, running = e.start * 1000 <= now;
+          const on = e === next, running = e.start * 1000 <= now, { name, tags } = splitTag(e.title);
           return (
-            <div key={i} className={`tl-event ${on ? "next" : ""} ${running ? "running" : ""}`} data-area="tlevent" style={{ left: `${left}%`, width: `${width}%`, top: `calc(${lane} * var(--lane-h))`, ["--c" as string]: e.color ?? "var(--accent)", ["--c-rgb" as string]: rgbVar(e.color) }}>
-              <div className="tl-title">{e.title}</div>{!compact && <div className="tl-time">{fmtTime(e.start * 1000)}</div>}
+            <div key={i} className={`tl-event ${on ? "next" : ""} ${running ? "running" : ""} ${tags.length ? "tagged" : ""}`} data-area="tlevent" style={{ left: `${left}%`, width: `${width}%`, top: `calc(${lane} * var(--lane-h))`, ["--c" as string]: e.color ?? "var(--accent)", ["--c-rgb" as string]: rgbVar(e.color) }}>
+              <div className="tl-title">{name}</div>
+              {compact ? <EvTags tags={tags} /> : <div className="tl-time">{fmtTime(e.start * 1000)}<EvTags tags={tags} className="inline" /></div>}
             </div>
           );
         })}

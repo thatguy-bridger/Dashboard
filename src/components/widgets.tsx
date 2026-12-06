@@ -5,6 +5,8 @@ import { conditionText } from "@/lib/sources/weather";
 import type { SlotItem } from "@/lib/slots";
 import type { Ev, Music, Weather } from "@/lib/types";
 import { Icon, weatherIconName, type IconName } from "./Icon";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 export const Dot = ({ color }: { color?: string }) => <span className="dot" style={{ color: color ?? "var(--accent)", background: color ?? "var(--accent)" }} />;
 const iconOf = (s?: string) => (s as IconName | undefined);
@@ -45,7 +47,7 @@ export function EventList({ events, now, max = 5, title = "Up next" }: { events:
       <div className="cap" style={{ marginBottom: "calc(1.6 * var(--u))" }}>{title}</div>
       {events.length === 0 && <div className="small">Nothing coming up</div>}
       {events.slice(0, max).map((e, i) => (
-        <div key={i} className="row evrow"><Dot color={e.color} /><div style={{ minWidth: 0, flex: 1 }}><div className="mid clamp">{e.title}</div><div className="small">{when(e, now)}</div></div></div>))}
+        <div key={i} className="row evrow"><Dot color={e.color} /><div style={{ minWidth: 0, flex: 1 }}><div className="mid clamp">{splitTag(e.title).name}</div><div className="small">{when(e, now)}<EvTags tags={splitTag(e.title).tags} color={e.color} className="inline" /></div></div></div>))}
     </div>
   );
 }

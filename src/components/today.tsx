@@ -14,6 +14,8 @@ import { parseLife } from "@/lib/sources/life";
 import { Icon, weatherIconName, type IconName } from "@/components/Icon";
 import { ArtTile, Dot, Progress } from "@/components/widgets";
 import type { SceneProps } from "@/scenes/types";
+import { splitTag } from "@/lib/evtitle";
+import { EvTags } from "@/components/evtags";
 
 type Slot = { title: string; icon: IconName; body: React.ReactNode };
 
@@ -50,9 +52,10 @@ export function TodayScene(p: SceneProps) {
       const e = evs[0];
       return { title: e.start * 1000 <= p.now ? "Happening now" : "Up next", icon: "calendar", body: (
         <>
-          <div className="tc-big clamp2">{e.title}</div>
+          <div className="tc-big clamp2">{splitTag(e.title).name}</div>
+          <EvTags tags={splitTag(e.title).tags} color={e.color} />
           <div className="tc-sub">{e.start * 1000 <= p.now ? `until ${fmtTime(e.end * 1000)}` : `${until(e.start, p.now)} · ${fmtTime(e.start * 1000)}`}{e.location ? ` · ${e.location}` : ""}</div>
-          <div className="tc-list">{evs.slice(1).map((x, i) => <div key={i} className="row evrow"><Dot color={x.color} /><div className="mid clamp1" style={{ flex: 1 }}>{x.title}</div><div className="small">{when(x, p.now)}</div></div>)}</div>
+          <div className="tc-list">{evs.slice(1).map((x, i) => <div key={i} className="row evrow"><Dot color={x.color} /><div className="mid clamp1" style={{ flex: 1 }}>{splitTag(x.title).name}</div><div className="small">{when(x, p.now)}</div></div>)}</div>
         </>) };
     },
     school: () => {
