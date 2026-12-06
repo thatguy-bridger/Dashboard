@@ -23,7 +23,7 @@ export function predictMusic(m: Music | null, nowMs: number): PredMusic | null {
   const n: NextTrack | undefined = m.next;
   if (n && n.track && (n.duration ?? 0) > 0) {
     const nextPos = (nowMs - endMoment) / 1000;
-    const base: PredMusic = { playing: true, trackId: n.id, track: n.track, artist: n.artist ?? "", art: n.art, palette: n.palette, lyricsId: n.lyricsId, duration: n.duration!, progress: 0, at: endMoment, device: m.device, volume: m.volume, predicted: true };
+    const base: PredMusic = { playing: true, trackId: n.id, track: n.track, artist: n.artist ?? "", art: n.art, palette: n.palette, lyricsId: n.lyricsId, duration: n.duration!, progress: 0, at: endMoment, device: m.device, volume: m.volume, predicted: true, queue: (m.queue ?? []).filter((q) => q.id !== n.id), next: (m.queue ?? []).find((q) => q.id !== n.id) };
     return nextPos >= n.duration! ? { ...base, playing: false, ended: true, progress: n.duration!, at: nowMs } : base;      // the next one is over too (nothing beyond it is known): hold at its end
   }
   return { ...m, playing: false, ended: true, predicted: true, progress: m.duration, at: nowMs };                           // nothing known after it: hold at the end instead of 3:37 / 3:37 for ever

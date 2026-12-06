@@ -6,7 +6,17 @@ export type Scenario = "idle" | "music" | "paused" | "soon" | "morning" | "night
 const LONG_EVENT = "Alta Service Club: save Tiny Tim's headcount, hours, thank-you, and photos in one folder";
 const LONG_SONG = "Popular (with Playboi Carti & Madonna) - From The Idol Vol. 1 (Music from the HBO Original Series)";
 
-export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: number, withLyrics = true): ScreenData {
+/** For ?cycle=N in the mock harness: a made-up playlist that moves to the next song every N seconds (to watch the Music screen's song change). */
+const CYCLE = [
+  { id: "mock1", track: "NEW DROP", artist: "Don Toliver, Kali Uchis", art: "/mock-art-a.svg", palette: ["#e8943a", "#c8554a", "#5b6fb5"] },
+  { id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg", palette: ["#2f8f7a", "#7bd0b3"] },
+  { id: "mock3", track: "Midnight Drive", artist: "Sample Artist", art: "/mock-art-c.svg", palette: ["#5b6fb5", "#b48cff"] },
+  { id: "mock4", track: "Golden Hour", artist: "Another Artist", art: "/mock-art-a.svg", palette: ["#e8943a", "#ffd60a"] },
+  { id: "mock5", track: "Sunflower Fields", artist: "Sample Band", art: "/mock-art-b.svg", palette: ["#2f8f7a", "#ffd60a"] },
+  { id: "mock6", track: "Blue Lights", artist: "Someone Else", art: "/mock-art-c.svg", palette: ["#5b6fb5", "#7bd0b3"] },
+];
+
+export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: number, withLyrics = true, cycleSec?: number): ScreenData {
   const sec = Math.floor(now / 1000), m = (min: number) => sec + min * 60;
   const ev = (title: string, startMin: number, durMin: number, color: string, extra = {}) => ({ title, start: m(startMin), end: m(startMin + durMin), color, ...extra });
   const events = [
@@ -16,7 +26,14 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
     ev("(Mom's Ward) Church - Second Sunday", 900, 180, "#ffd60a"),
     ev("Mission prep", 1000, 60, "#ffd60a"),
   ];
-  const music = (playing: boolean) => ({ trackId: "mock1", playing, track: long ? LONG_SONG : "NEW DROP", artist: "Don Toliver, Kali Uchis", artists: ["Don Toliver", "Kali Uchis"], album: "Hardstone Psycho", art: "/mock-art-a.svg", progress: 60 + (Math.floor(now / 1000) % 90), duration: 217, at: now - (playing ? 0 : 20000), device: "Bridger's Speakers", volume: 0.4, palette: ["#e8943a", "#c8554a", "#5b6fb5"], next: { id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg", duration: 190, palette: ["#2f8f7a", "#7bd0b3"], lyricsId: "mock2" } });
+  const music = (playing: boolean) => ({ trackId: "mock1", playing, track: long ? LONG_SONG : "NEW DROP", artist: "Don Toliver, Kali Uchis", artists: ["Don Toliver", "Kali Uchis"], album: "Hardstone Psycho", art: "/mock-art-a.svg", progress: 60 + (Math.floor(now / 1000) % 90), duration: 217, at: now - (playing ? 0 : 20000), device: "Bridger's Speakers", volume: 0.4, palette: ["#e8943a", "#c8554a", "#5b6fb5"], next: { id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg", duration: 190, palette: ["#2f8f7a", "#7bd0b3"], lyricsId: "mock2" }, queue: [{ id: "mock2", track: "Another Song", artist: "Someone", art: "/mock-art-b.svg" }, { id: "mock3", track: "Midnight Drive", artist: "The Weeknd", art: "/mock-art-c.svg" }, { id: "mock4", track: "Golden Hour", artist: "JVKE", art: "/mock-art-a.svg" }, { id: "mock5", track: "Sunflower", artist: "Post Malone, Swae Lee", art: "/mock-art-b.svg" }, { id: "mock6", track: "Blinding Lights", artist: "The Weeknd", art: "/mock-art-c.svg" }] });
+  const cycled = (playing: boolean) => {
+    const k = Math.floor(now / 1000 / cycleSec!), at = (i: number) => CYCLE[(k + i) % CYCLE.length];
+    const cur = at(0), up = [1, 2, 3, 4, 5].map(at);
+    return { ...music(playing), trackId: `${cur.id}-${k}`, track: cur.track, artist: cur.artist, artists: [cur.artist], art: cur.art, palette: cur.palette, progress: (now / 1000) % cycleSec!, duration: cycleSec!,
+      next: { id: `${up[0].id}-${k + 1}`, track: up[0].track, artist: up[0].artist, art: up[0].art, palette: up[0].palette },
+      queue: up.map((q, i) => ({ id: `${q.id}-${k + 1 + i}`, track: q.track, artist: q.artist, art: q.art })) };
+  };
   // fake synced lyrics around 1:40 (position 100 s at the moment the data is generated, then the clock moves on)
   const lines: [number, string][] = [[84, "I been out here workin' all night"], [89, "Tellin' you the things you never heard"], [94, ""], [98, "Lights down low, I'm moving like a ghost"], [103, long ? "Every single word that you ever said still echoes through the hallway of my head tonight" : "Every word you said is on repeat"], [108, "Hold me closer, hold me tight"], [113, "Say you'll stay until the morning light"], [118, "Never let me go"], [124, "(instrumental)"]];
   const lyrics = withLyrics ? { id: "mock1", lines: lines.map(([t, x]) => [t, x] as [number, string]) } : null;
@@ -38,7 +55,7 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
   return {
     screen: { widgets: ["clock", "weather", "agenda", "music"], calmAfterSec: 0, pageSec: 6, minDwellSec: 0, ...(pulseMin ? { pulseMin } : {}) }, theme: null,
     agenda: { events: s === "bare" ? [] : (s === "day" || s === "busy" ? dayEvents : events).filter((e) => e.end > sec) },
-    music: s === "music" || s === "nightmusic" ? music(true) : s === "paused" ? music(false) : null,
+    music: s === "music" || s === "nightmusic" ? (cycleSec ? cycled(true) : music(true)) : s === "paused" ? music(false) : null,
     lyrics, lyricsNext, lights, info: info as never, extra,
     status: { away: s === "away", at: s === "offline" ? sec - 900 : sec - 5 },
     weather: { current: { temperature_2m: 43, weather_code: 0, is_day: hr >= 7 && hr < 19 ? 1 : 0 }, daily: { time: [0, 1, 2, 3, 4].map((i) => new Date(now + i * 864e5).toISOString().slice(0, 10)), temperature_2m_max: [53, 64, 67, 61, 59], temperature_2m_min: [36, 38, 45, 51, 48], weather_code: [0, 1, 2, 3, 0] } },

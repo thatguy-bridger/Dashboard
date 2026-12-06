@@ -6,6 +6,8 @@ import { countdown, fmtTime, until, when } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { MorningGlance, UpcomingGlance } from "@/components/glance";
 import { LyricTicker, LyricsBlock } from "@/components/lyrics";
+import { AlbumStack, useSongChange } from "@/components/albumstack";
+import { useRef } from "react";
 import { GradientTitle } from "@/components/title";
 import { AlbumLine, ArtistsLine, ArtTile, Clock, DateLine, Dot, EventList, Progress, Transport, VolumePill, WeatherCard } from "@/components/widgets";
 import { PlayEntry, PlayPanel } from "@/components/playpanel";
@@ -26,6 +28,9 @@ export function Idle(p: SceneProps) {
 /** Music = art-forward: the cover takes over, the accent and backdrop follow it, the lyrics are the main text. (The small clock and date are in the frame's header.) */
 function MusicScene(p: SceneProps) {
   const m = p.music;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const tv = !p.controller;
+  const change = useSongChange(m, p.art, bodyRef, tv);
   if (!m) return <div className="sc music"><div className="mbody empty"><PlayPanel data={p.data} control={p.control} big /></div></div>;      // nothing playing: the Music page offers to start something
   const lyr = p.lyric;
   const fallback = p.theme.accent;
@@ -33,9 +38,9 @@ function MusicScene(p: SceneProps) {
   const controls = (p.data?.screen as Record<string, unknown> | undefined)?.musicControls !== 0;
   return (
     <div className="sc music">
-      <div className="mbody">
-        <ArtTile src={p.art} className="art hero" />
-        <div className="mmeta">
+      <div ref={bodyRef} className={`mbody ${tv && change.heroOut ? "swap-out" : ""}`}>
+        <ArtTile src={tv ? change.heroSrc ?? p.art : p.art} className="art hero" />
+        <div className={`mmeta ${tv && change.entering ? "entering" : ""}`}>
           <div className="cap fit">{m.ended ? "Finished" : m.playing ? "Now playing" : "Paused"}{m.device ? ` · ${m.device}` : ""}</div>
           {lyr ? (
             <>
@@ -51,7 +56,7 @@ function MusicScene(p: SceneProps) {
           )}
           <div className="mprog"><Progress m={m} now={p.now} /></div>
           {controls && <div className="mrow"><Transport m={m} control={p.control} /><PlayEntry data={p.data} playingOn={m.device} control={p.control} /></div>}
-          {m.next && <div className="small fit mnext">Next · {m.next.track}{m.next.artist ? ` · ${m.next.artist}` : ""}</div>}
+          {tv && change.cards.length > 0 ? <AlbumStack change={change} /> : m.next && <div className="small fit mnext">Next · {m.next.track}{m.next.artist ? ` · ${m.next.artist}` : ""}</div>}
         </div>
         <VolumePill m={m} control={p.control} />
       </div>

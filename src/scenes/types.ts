@@ -26,4 +26,5 @@ export type SceneProps = {
   reloadHome: () => void;
   hideRooms: string[];
   control: (cmd: Record<string, unknown>) => void;   // things only Permuta can do (music keys)
+  controller?: boolean;         // this screen is the touch controller (the TV gets motion where the controller gets buttons)
 };

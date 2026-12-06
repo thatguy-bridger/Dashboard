@@ -63,7 +63,7 @@ export default function Page() {
   const [sceneState, setSceneState] = useState<SceneState | null>(null);
   const [modeState, setModeState] = useState<ModeState | null>(null);
   const [pin, setPin] = useState<Pin | null>(null);
-  const [mockOpts, setMockOpts] = useState<{ scenario: Scenario; long: boolean; force: SceneId | null; pulse?: number; page?: string; lyrics: boolean; h24?: boolean; font?: string }>({ scenario: "idle", long: false, force: null, lyrics: true });
+  const [mockOpts, setMockOpts] = useState<{ scenario: Scenario; long: boolean; force: SceneId | null; pulse?: number; page?: string; lyrics: boolean; h24?: boolean; font?: string; cycle?: number }>({ scenario: "idle", long: false, force: null, lyrics: true });
   const [mounted, setMounted] = useState(false);              // the first paint happens in the browser only: the clock must never be rendered on the server
   useEffect(() => { setMounted(true); document.documentElement.setAttribute("data-ready", "1"); }, []);
   const [sheet, setSheet] = useState(false);                  // the hidden Screen settings sheet
@@ -108,7 +108,7 @@ export default function Page() {
   useEffect(() => {
     if (!MOCK) return;
     const q = new URLSearchParams(location.search);
-    setMockOpts({ scenario: ((q.get("mock") === "welcome" ? "day" : q.get("mock")) as Scenario) || "idle", long: q.get("long") === "1", force: (q.get("scene") as SceneId) || null, pulse: Number(q.get("pulse")) || undefined, page: q.get("page") || undefined, lyrics: q.get("lyrics") !== "0", h24: q.get("h24") === "1", font: q.get("font") || undefined });
+    setMockOpts({ scenario: ((q.get("mock") === "welcome" ? "day" : q.get("mock")) as Scenario) || "idle", long: q.get("long") === "1", force: (q.get("scene") as SceneId) || null, pulse: Number(q.get("pulse")) || undefined, page: q.get("page") || undefined, lyrics: q.get("lyrics") !== "0", h24: q.get("h24") === "1", font: q.get("font") || undefined, cycle: Number(q.get("cycle")) || undefined });
     if (q.get("font") === "b") { document.documentElement.style.setProperty("--nf-text", "var(--nf-text-b)"); document.documentElement.style.setProperty("--nf-num", "var(--nf-num-b)"); }
     (window as unknown as { __dash: unknown }).__dash = { set: (sc: Scenario) => setMockOpts((o) => ({ ...o, scenario: sc })) };   // test hook: change the situation live
     (window as unknown as { __layoutCheck: unknown }).__layoutCheck = () => {            // walks the rendered boxes and reports overlaps (test harness)
@@ -158,7 +158,7 @@ export default function Page() {
   useEffect(() => { if (!unlocked || MOCK) return; loadScreen(); return poll(loadScreen, () => (nearSongEnd.current ? 1500 : screenEvery(playingRef.current))); }, [unlocked, loadScreen]);
 
   const nowSec = Math.floor(now / 1000);
-  const data: ScreenData | null = useMemo(() => (MOCK ? (() => { const d = mockData(mockOpts.scenario, nowSec * 1000, mockOpts.long, mockOpts.pulse, mockOpts.lyrics); return mockOpts.h24 ? { ...d, screen: { ...d.screen, hours24: true } } : d; })() : real), [real, mockOpts, nowSec]);
+  const data: ScreenData | null = useMemo(() => (MOCK ? (() => { const d = mockData(mockOpts.scenario, nowSec * 1000, mockOpts.long, mockOpts.pulse, mockOpts.lyrics, mockOpts.cycle); return mockOpts.h24 ? { ...d, screen: { ...d.screen, hours24: true } } : d; })() : real), [real, mockOpts, nowSec]);
 
   // ----- the situation -----
   const cfg = data?.screen ?? null;
@@ -332,7 +332,7 @@ export default function Page() {
   const nightNow = inWindow(new Date(now).getHours(), resolveConfig(sceneCfg).nightStart, resolveConfig(sceneCfg).nightEnd);
 
   const ctx: SourceCtx = { ...baseCtx, scene: shownScene };
-  const props = { now, data: data && !widgets.includes("weather") ? { ...data, weather: null } : data, theme, away, events: viewEvents, music, art, lyric, slots, ctx, control, home: homeView, call: callOpt, reloadHome: loadHome, hideRooms: cfg?.hideRooms ?? [] };
+  const props = { now, data: data && !widgets.includes("weather") ? { ...data, weather: null } : data, theme, away, events: viewEvents, music, art, lyric, slots, ctx, control, home: homeView, call: callOpt, reloadHome: loadHome, hideRooms: cfg?.hideRooms ?? [], controller: controlMode };
   const backdropOn = shownScene === "music" && !showingPage && !!art;
   const railHidden = true;                                           // no sidebar: each screen shows what it needs when it needs it (settings: the hidden corner tap)
   const quiet = scene === "night" || scene === "offline" || controlMode;
