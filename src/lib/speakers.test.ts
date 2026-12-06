@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickOutput, visibleSpeaker } from "./speakers.ts";
+import { homeSpeaker, pickOutput, visibleSpeaker } from "./speakers.ts";
 
 test("no list shows everything; a list shows only those, ignoring case and punctuation", () => {
   assert.equal(visibleSpeaker("Bedroom", undefined), true);
@@ -13,4 +13,11 @@ test("the output is the one playing, else the preferred, else the first you use"
   assert.equal(pickOutput(null, "Bridger's Speakers", ["Bridger's Speakers", "Bedroom"]), "Bridger's Speakers");
   assert.equal(pickOutput(null, "Gone", ["Bedroom"]), "Bedroom");
   assert.equal(pickOutput(undefined, undefined, []), "Bridger's Speakers");
+});
+
+test("home speakers follow the music list until Permuta sends a pick of its own", () => {
+  assert.equal(homeSpeaker("Den", null, ["Den"]), true);
+  assert.equal(homeSpeaker("Kitchen", undefined, ["Den"]), false);
+  assert.equal(homeSpeaker("Kitchen", ["kitchen"], ["Den"]), true);
+  assert.equal(homeSpeaker("Den", [], ["Den"]), false);
 });
