@@ -34,11 +34,11 @@ export function WeatherCard({ w, big }: { w: Weather | null; big?: boolean }) {
 
 /** One pill (zone: pill). Same component for every kind of information. */
 export function SlotPill({ item }: { item: SlotItem }) {
-  return <div className="pill">{item.icon ? <Icon name={iconOf(item.icon)!} className="pillicon" /> : <Dot color={item.color} />}<span className="fit">{item.title}</span>{item.detail && <b>{item.detail}</b>}</div>;
+  return <div className="pill">{item.icon ? <Icon name={iconOf(item.icon)!} className="pillicon" /> : <Dot color={item.color} />}<span className="fit">{splitTag(item.title).name}</span>{item.detail && <b>{item.detail}</b>}</div>;
 }
 /** One card of the strip (zone: strip). */
 export function StripCard({ item }: { item: SlotItem }) {
-  return <div className="chipcard">{item.icon ? <Icon name={iconOf(item.icon)!} className="pillicon" /> : <Dot color={item.color} />}<div style={{ minWidth: 0 }}><div className="clamp1 midsm">{item.title}</div>{item.detail && <div className="small clamp1">{item.detail}</div>}</div></div>;
+  return <div className="chipcard">{item.icon ? <Icon name={iconOf(item.icon)!} className="pillicon" /> : <Dot color={item.color} />}<div style={{ minWidth: 0 }}><div className="clamp1 midsm">{splitTag(item.title).name}</div>{(item.detail || splitTag(item.title).tags.length > 0) && <div className="small clamp1">{item.detail}<EvTags tags={splitTag(item.title).tags} color={item.color} className={item.detail ? "inline" : ""} /></div>}</div></div>;
 }
 
 export function EventList({ events, now, max = 5, title = "Up next" }: { events: Ev[]; now: number; max?: number; title?: string }) {

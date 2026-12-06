@@ -28,12 +28,17 @@ export function Timeline({ events, now, compact }: { events: Ev[]; now: number; 
   const minPct = Math.min(40, (MIN_BLOCK_PX / px) * 100);
   const shown = timed.filter((e) => e.start * 1000 < to);
   const laneEnd: number[] = [];                                                       // greedy lanes on the drawn extent (at least the minimum width)
+  // a block also gets room for its name over two lines (up to a third of the line), when that doesn't push it past the third lane
+  const u = typeof window === "undefined" ? 8 : Math.max(Math.min(innerWidth, innerHeight) / 100, 5.4), titlePx = 1.9 * u;
+  const wantPct = (e: Ev) => Math.min(34, ((splitTag(e.title).name.length * 0.54 * titlePx) / 2 * 1.15 + 4.5 * u) / px * 100);
   const placed = shown.map((e) => {
-    const left = pct(e.start * 1000), right = Math.max(pct(e.end * 1000), left + minPct);
-    let lane = laneEnd.findIndex((x) => x <= left + 0.2);
-    if (lane < 0) { lane = laneEnd.length; laneEnd.push(0); }
-    laneEnd[lane] = right;
-    return { e, lane, left, width: Math.min(right - left, 100 - left) };
+    const left = pct(e.start * 1000), end = pct(e.end * 1000);
+    const lay = (minW: number) => { const right = Math.max(end, left + minW); const lane = laneEnd.findIndex((x) => x <= left + 0.2); return { right, lane: lane < 0 ? laneEnd.length : lane }; };
+    let pick = lay(Math.max(minPct, wantPct(e)));
+    if (pick.lane >= 3) pick = lay(minPct);
+    if (pick.lane === laneEnd.length) laneEnd.push(0);
+    laneEnd[pick.lane] = pick.right;
+    return { e, lane: pick.lane, left, width: Math.min(pick.right - left, 100 - left) };
   }).filter((p) => p.lane < 3);
   const lanes = Math.max(1, Math.min(3, laneEnd.length));
   const ticks: number[] = []; for (let t = Math.ceil(from / HOUR) * HOUR; t <= to; t += HOUR) ticks.push(t);

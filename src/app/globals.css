@@ -674,3 +674,7 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .tl-event .ev-tags { flex-shrink: 0; }
 .tl-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .timeline.compact.tagged { --lane-h: calc(10.2 * var(--u)); }       /* room for a two-line name and its #tag */
+.gl-next > * { flex-shrink: 0; }                                  /* the Up next card never squashes its lines away; it grows instead */
+.gl-main > .gl-next { flex: 1 0 auto; }
+@media (orientation: portrait) { .sc.music .mrow { flex-wrap: wrap; } }    /* narrow screens: the play button drops under the controls instead of off the edge */
+.fit { display: inline-block; max-width: 100%; vertical-align: bottom; }   /* a box of its own, so a long label can be measured, shrunk and rolled */

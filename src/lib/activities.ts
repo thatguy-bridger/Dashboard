@@ -8,8 +8,8 @@ import { parseBattery } from "./sources/battery.ts";
 import type { SourceCtx } from "./sources/types.ts";
 import type { SlotItem } from "./slots.ts";
 import type { PredMusic } from "./predict.ts";
+import { splitTag } from "./evtitle.ts";
 
-const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 export function weatherIcon(code: number, night: boolean): string {
   if (code === 0) return night ? "moon" : "sun";
@@ -35,7 +35,7 @@ export function buildActivities(c: SourceCtx & { music: PredMusic | null }, extr
     const mins = (e.start * 1000 - now) / 60000;
     const running = mins <= 0 && e.end * 1000 > now;
     const score = running ? 85 : mins <= c.soonLeadMin ? 90 : mins <= 60 ? 70 : mins <= 180 ? 40 : 20;
-    out.push({ id: "event", kind: "event", score, page: "calendar", icon: "calendar", label: short(e.title, 28), value: running ? "now" : until(e.start, now), urgent: running || mins <= 5, tint: e.color });
+    out.push({ id: "event", kind: "event", score, page: "calendar", icon: "calendar", label: splitTag(e.title).name, value: running ? "now" : until(e.start, now), urgent: running || mins <= 5, tint: e.color });
   }
 
   if (c.away) out.push({ id: "away", kind: "away", score: 55, page: "home", icon: "home", label: "Away", value: "away" });
@@ -62,7 +62,7 @@ export function buildActivities(c: SourceCtx & { music: PredMusic | null }, extr
   if (extra.musicLights) out.push({ id: "musiclights", kind: "musiclights", score: 30, page: "home", icon: "note", label: "Music lights", value: "on" });
   if ((extra.lightsOn ?? 0) > 0) out.push({ id: "lights", kind: "lights", score: 18, page: "home", icon: "bulb", label: "Lights", value: String(extra.lightsOn) });
 
-  if (extra.takeover) out.push({ id: `alert:${extra.takeover.id}`, kind: "alert", score: 100, page: "any", icon: (extra.takeover.icon as string) || "alert", label: short(extra.takeover.title, 34), detail: extra.takeover.detail, urgent: true });
+  if (extra.takeover) out.push({ id: `alert:${extra.takeover.id}`, kind: "alert", score: 100, page: "any", icon: (extra.takeover.icon as string) || "alert", label: extra.takeover.title, detail: extra.takeover.detail, urgent: true });
 
   const w = c.weather?.current;
   if (w) out.push({ id: "weather", kind: "weather", score: 10, page: "weather", icon: weatherIcon(w.weather_code, w.is_day === 0), label: "Weather", value: `${Math.round(w.temperature_2m)}°` });

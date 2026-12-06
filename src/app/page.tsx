@@ -43,6 +43,7 @@ import type { Call } from "@/lib/useApi";
 import { SCENE_VIEWS } from "@/scenes";
 import { PAGES } from "@/calm";
 import { allowedPages } from "@/lib/pagerules";
+import { clipped, fitAll, watchFit } from "@/lib/textfit";
 
 // The page does five jobs: fetch what Permuta saved; decide the situation (scene: src/lib/scenes.ts; focus or calm: src/lib/focus.ts; what the
 // zones carry: src/lib/sources); draw it with cross-fades; look after itself (a gentle pulse, a soft reload now and then, a reload on a new deploy);
@@ -104,6 +105,8 @@ export default function Page() {
   const unlocked = MOCK || !!api.pin;
   const now = clock + offset;
 
+  useEffect(() => watchFit(document.body), []);                                        // nothing readable gets cut off (lib/textfit.ts)
+
   // ----- mock harness options (?mock=music&at=23:30&long=1&scene=night&page=mail&lyrics=0) -----
   useEffect(() => {
     if (!MOCK) return;
@@ -127,7 +130,18 @@ export default function Page() {
       const evs = [...document.querySelectorAll(".tl-event")].filter(vis).map((e, i) => box(e, `tl-event${i}`)); overlaps.push(...findOverlaps(evs));
       const vp: Box = { name: "viewport", x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
       document.querySelectorAll('[data-area="head"] *, [data-area="foot"] *, .layer:not(.leaving) .sc *').forEach((e) => { if (vis(e) && e.getBoundingClientRect().width > 0 && !(e.closest(".lyrics, .gtitle") && getComputedStyle(e).position === "absolute") && !inside(box(e, "x"), vp, 3)) outside.push(((e as HTMLElement).className?.toString() || e.tagName).slice(0, 40)); });
-      return { overlaps, outside: [...new Set(outside)], viewport: [window.innerWidth, window.innerHeight] };
+      fitAll();                                                                        // the fitter's result right now, not whenever it last ran
+      const cut: string[] = [], rolls: string[] = [];                                                        // text still cut off: "…", a hidden last line, or a box too small for its words
+      document.querySelectorAll<HTMLElement>('[data-area] *, .layer:not(.leaving) .sc *, .layer:not(.leaving) .page *').forEach((e) => {
+        if (!vis(e) || !e.offsetParent || e.closest(".layer.leaving, .lyricline")) return;
+        const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+        if (!own) return;
+        const cs = getComputedStyle(e);
+        const cuts = cs.textOverflow === "ellipsis" || (cs.getPropertyValue("-webkit-line-clamp") && cs.getPropertyValue("-webkit-line-clamp") !== "none") || cs.overflow !== "visible";
+        if (!cs.display.startsWith("inline") && e.clientHeight < 4 && e.scrollHeight > 4) cut.push(`squashed ${(e.className?.toString() || e.tagName).slice(0, 30)}: ${e.textContent!.trim().slice(0, 50)}`);
+        else if (cuts && clipped(e)) (e.dataset.roll ? rolls : cut).push(`${(e.className?.toString() || e.tagName).slice(0, 40)}: ${e.textContent!.trim().slice(0, 50)}`);
+      });
+      return { overlaps, outside: [...new Set(outside)], cut: [...new Set(cut)], rolls: [...new Set(rolls)], viewport: [window.innerWidth, window.innerHeight] };
     };
     setMockBare(q.get("mock") === "bare");
     if (q.get("mock") === "welcome") setWelcome({ kind: "welcome", id: 1, hold: true });
