@@ -199,7 +199,7 @@ export default function Page() {
   const { score, top } = focusScore(baseCtx);
   const focusCfg = resolveFocus(cfg);
   useEffect(() => { setModeState((prev) => decideMode(prev, { scene, score, now, cfg: focusCfg })); }, [scene, score, now, focusCfg.focusThreshold, focusCfg.calmAfterSec]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const calm = (modeState?.mode === "calm" && scene === "idle") || (MOCK && !!mockOpts.page);
+  const calm = (modeState?.mode === "calm" && scene === "idle" && (cfg as Record<string, unknown> | null)?.calmRotate === true) || (MOCK && !!mockOpts.page);   // the glance screen stays put; pages take turns only if config:screen.calmRotate is on (a screen set to "calm" still rotates)
   const pages = allowedPages(calmPages(baseCtx), cfg?.pageRules, new Date(now).getHours());
   const best = score >= 30 && top && pages.includes(top) ? top : null;       // the page for whatever matters most right now; otherwise the pages take turns
   const rot = best ? { id: best, index: pages.indexOf(best), count: pages.length } : rotation(pages, now, focusCfg.pageSec);

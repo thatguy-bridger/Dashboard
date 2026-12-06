@@ -29,7 +29,7 @@ Position used for lyrics: `music.progress + (now - music.at)/1000 + 0.3 s`, re-d
 ```json
 {
   "widgets": ["clock","weather","agenda","music"], "accent": "#7C8CFF", "hideRooms": [], "hours24": false,
-  "order": ["offline","soon","away","music","night","day","morning","idle"], "disabled": [],
+  "order": ["offline","soon","away","music","night","morning","day","idle"], "disabled": [],
   "soonLeadMin": 15, "soonStayMin": 5, "soonMinTier": 1,
   "nightStart": 22, "nightEnd": 6, "morningStart": 6, "morningEnd": 9,
   "dayMinEvents": 3, "dayKinds": ["school","church"],
@@ -150,3 +150,15 @@ Nothing else is needed from Permuta for this. (`dash_device_self` / `dash_device
 - `/api/act` op `color` `{ ids: ["light.x"], h: 0-360, s: 0-100 }` -> `light.turn_on` with `hs_color` (brightness untouched); op `kelvin` now also takes `ids`.
 - `/api/home` returns `color: [h, s]` for lights that report an hs colour.
 - `/api/screen` returns `lyrics`, `lyricsNext`, `lights`, `info` and `extra` (every other `state:*` row, e.g. school, mail, journal, car, battery, life).
+
+## The glance screen (December 2026)
+
+A display screen set to "auto" no longer rotates through pages. It shows one steady layout that follows the day (`src/components/glance.tsx`):
+morning (`morningStart`–`morningEnd`) puts the weather and what to wear first with today's calendar beside it, even on a school day;
+during the day it shows what's next and the rest of today; in the evening (after 6 PM, or from 3 PM once nothing timed is left) it shows
+tomorrow and tomorrow's weather. A playing song still takes the whole screen (the Music scene).
+
+Two optional `config:screen` switches bring the old behaviour back: `calmRotate: true` (pages take turns when nothing is going on) and
+`musicLightsShowMusic: true` (music lights with nothing playing show the Music page, outside the morning).
+
+`/api/home` now says why Home Assistant gave no devices (`problem`), and the Home page shows that reason with a Try again button.

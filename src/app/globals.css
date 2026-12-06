@@ -595,3 +595,55 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .lln.instr { color: var(--accent); }
 .sc.music .mmeta .lln { font-size: calc(5.2 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .lcol, .lln { transition: none; } }
+
+/* ---------- the glance screen (src/components/glance.tsx) ---------- */
+.sc.glance { display: grid; gap: calc(2.6 * var(--u)); min-height: 0; }
+.sc.glance.morning-g { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.sc.glance.upcoming-g { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.gl-card { display: flex; flex-direction: column; gap: calc(1.6 * var(--u)); }
+.gl-head { gap: calc(1.2 * var(--u)); align-items: center; }
+.gl-side, .gl-main { display: flex; flex-direction: column; gap: calc(2.4 * var(--u)); min-width: 0; min-height: 0; }
+.gl-side > .card { flex: none; } .gl-side > .gl-agenda { flex: 1 1 auto; }
+/* morning: the weather is the headline */
+.gl-weather { justify-content: space-between; gap: calc(2.4 * var(--u)); min-height: 0; }
+.gl-greet { font-size: calc(2.6 * var(--u)); font-weight: 600; color: var(--fg2); }
+.gl-now { display: flex; align-items: center; gap: calc(2.6 * var(--u)); margin-top: calc(1 * var(--u)); }
+.gl-icon { font-size: calc(11 * var(--u)); }
+.gl-temp { font-size: calc(15 * var(--u)); font-weight: 600; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.gl-temp.sm { font-size: calc(7.5 * var(--u)); }
+.gl-cond-t { font-size: calc(3.4 * var(--u)); font-weight: 650; line-height: 1.1; }
+.gl-wear { border-radius: var(--r-tile); padding: calc(1.8 * var(--u)) calc(2.4 * var(--u)); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.gl-wear .cap { color: var(--fg2); }
+.gl-wear-h { font-size: calc(2.6 * var(--u)); font-weight: 650; margin-top: calc(.5 * var(--u)); line-height: 1.15; }
+.gl-wear.big .gl-wear-h { font-size: calc(4 * var(--u)); }
+.gl-wear-d { font-size: calc(1.9 * var(--u)); color: var(--fg2); margin-top: calc(.4 * var(--u)); }
+.gl-wear.big .gl-wear-d { font-size: calc(2.3 * var(--u)); }
+.gl-hours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(1 * var(--u)); text-align: center; }
+.gl-hour { display: flex; flex-direction: column; align-items: center; gap: calc(.5 * var(--u)); min-width: 0; }
+.gl-hicon { font-size: calc(3.2 * var(--u)); }
+.gl-htemp { font-size: calc(2.4 * var(--u)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.gl-hbar { width: calc(.8 * var(--u)); height: calc(4 * var(--u)); border-radius: 99px; background: rgba(255,255,255,.08); display: flex; align-items: flex-end; overflow: hidden; }
+.gl-hbar i { display: block; width: 100%; border-radius: 99px; background: var(--accent); opacity: .8; }
+.gl-pop { min-height: 1.2em; } .gl-pop.wet { color: #7cc4ff; font-weight: 600; }
+/* the calendar beside it */
+.gl-rows { display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); min-height: 0; overflow: hidden; }
+.gl-row { display: grid; grid-template-columns: calc(10 * var(--u)) auto minmax(0, 1fr); align-items: baseline; column-gap: calc(.6 * var(--u)); }
+.gl-when { font-size: calc(1.8 * var(--u)); color: var(--fg2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gl-row.on .gl-when, .gl-row.on .mid { color: var(--accent); font-weight: 650; }
+.gl-what { min-width: 0; }
+.gl-more { padding-left: calc(10.6 * var(--u)); }
+.gl-period { display: grid; grid-template-columns: calc(3.4 * var(--u)) minmax(0, 1fr) auto; gap: calc(1.2 * var(--u)); align-items: baseline; }
+.gl-period.on .mid { color: var(--accent); font-weight: 650; }
+/* daytime and evening: what's next */
+.gl-label { padding-left: calc(.6 * var(--u)); }
+.gl-next { gap: calc(1.2 * var(--u)); padding: calc(4 * var(--u)); }
+.gl-next-when { font-size: calc(2.4 * var(--u)); color: var(--accent); font-weight: 650; }
+.gl-next-title { font-size: calc(6 * var(--u)); font-weight: 650; line-height: 1.08; letter-spacing: -.015em; }
+.gl-next.quiet .gl-next-title { font-size: calc(4 * var(--u)); color: var(--fg2); }
+.gl-list { flex: 1 1 auto; }
+.gl-wx-row { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.gl-song { flex-direction: row; align-items: center; gap: calc(2 * var(--u)); }
+.gl-art { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: var(--r-tile); flex: none; overflow: hidden; }
+.home-problem { display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); max-width: calc(70 * var(--u)); }
+.home-problem .btn { align-self: flex-start; margin-top: calc(1 * var(--u)); padding: calc(1.4 * var(--u)) calc(3 * var(--u)); border-radius: 99px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); color: inherit; font: inherit; font-weight: 600; }
+.gl-main > .gl-next { flex: 1 1 0; justify-content: center; } .gl-main > .gl-list { flex: 1.2 1 0; }

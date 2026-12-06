@@ -26,7 +26,7 @@ export type SceneConfig = {
 };
 
 export const DEFAULTS: Required<SceneConfig> = {
-  order: ["offline", "soon", "away", "music", "night", "day", "morning", "idle"],
+  order: ["offline", "soon", "away", "music", "night", "morning", "day", "idle"],   // morning before day: on a school morning the weather and what to wear come first
   disabled: [],
   soonLeadMin: 15, soonStayMin: 5, soonMinTier: 1, dayMinEvents: 3, dayKinds: ["school", "church"],
   nightStart: 22, nightEnd: 6, morningStart: 6, morningEnd: 9,
@@ -122,11 +122,13 @@ export function decide(input: SceneInput, prev?: SceneId | null): Decision {
     if (m.playing) reasons.music = "music is playing";
     else if (m.at != null && input.now - m.at < c.musicHoldSec * 1000) reasons.music = "music paused a moment ago";
   }
-  if (input.musicLights && !stale && reasons.music === undefined) reasons.music = "music lights are on";
-
   const night = inWindow(hour, c.nightStart, c.nightEnd);
+  const morning = !night && inWindow(hour, c.morningStart, c.morningEnd);
+  // Lights left in music mode with nothing playing don't take the screen (it shows what's coming up); a song playing always wins.
+  // config:screen.musicLightsShowMusic = true brings back the old rule (the Music page offers to start something), never in the morning.
+  if (input.musicLights && (input.config as Record<string, unknown> | null | undefined)?.musicLightsShowMusic === true && !stale && reasons.music === undefined && !morning) reasons.music = "music lights are on";
   if (night) reasons.night = `night hours (${c.nightStart}:00–${c.nightEnd}:00)`;
-  if (!night && inWindow(hour, c.morningStart, c.morningEnd)) reasons.morning = `morning (${c.morningStart}:00–${c.morningEnd}:00)`;
+  if (morning) reasons.morning = `morning (${c.morningStart}:00–${c.morningEnd}:00)`;
   if (busyDay(input.events, input.now, c)) reasons.day = "a busy day: the timeline";
   reasons.idle = "nothing else applies";
 

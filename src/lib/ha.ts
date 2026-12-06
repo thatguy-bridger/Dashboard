@@ -4,7 +4,7 @@ export type Device = {
   percentage?: number; speedCount?: number; oscillating?: boolean; direction?: string; presets?: string[]; preset?: string;
   playing?: boolean; volume?: number; title?: string; artist?: string;
 };
-export type Home = { configured: boolean; reachable: boolean; devices: Device[]; away: boolean; musicLights: boolean; rooms: string[] };
+export type Home = { configured: boolean; reachable: boolean; devices: Device[]; away: boolean; musicLights: boolean; rooms: string[]; problem?: string };   // problem: why Home Assistant gave no devices, in plain words
 
 const base = () => (process.env.HOME_ASSISTANT_URL ?? "").replace(/\/+$/, "");
 const token = () => process.env.HOME_ASSISTANT_TOKEN ?? "";
@@ -12,7 +12,7 @@ export const haConfigured = () => !!base() && !!token();
 
 async function ha(method: string, path: string, body?: unknown) {
   return fetch(base() + path, {
-    method, cache: "no-store", signal: AbortSignal.timeout(8000),
+    method, cache: "no-store", signal: AbortSignal.timeout(12000),
     headers: { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -50,8 +50,10 @@ export async function home(): Promise<Home> {
   const empty: Home = { configured: haConfigured(), reachable: false, devices: [], away: false, musicLights: false, rooms: [] };
   if (!haConfigured()) return empty;
   try {
-    const res = await ha("GET", "/api/states");
-    if (!res.ok) return empty;
+    let res: Response;
+    try { res = await ha("GET", "/api/states"); }
+    catch (e) { const n = (e as Error)?.name; return { ...empty, problem: n === "TimeoutError" || n === "AbortError" ? "Home Assistant didn't answer in time" : `Can't reach Home Assistant (${String((e as Error)?.message ?? e).slice(0, 80)})` }; }
+    if (!res.ok) return { ...empty, problem: res.status === 401 ? "Home Assistant refused the dashboard's token (401)" : res.status === 403 ? "Home Assistant blocked the dashboard (403; it may have banned the address after failed logins)" : `Home Assistant answered ${res.status}` };
     const states: State[] = await res.json();
     const devices = states.map(device).filter((d): d is Device => !!d);
     const ids = devices.filter((d) => d.kind !== "media").map((d) => d.id);
@@ -66,7 +68,7 @@ export async function home(): Promise<Home> {
     const rooms = [...new Set(devices.filter((d) => d.kind === "light" || d.kind === "plug").map((d) => d.room))].sort();
     devices.sort((a, b) => (a.room + a.name).localeCompare(b.room + b.name));
     return { configured: true, reachable: true, devices, away: states.some((s) => s.entity_id === "scene.home_base_before_leaving") && !states.some((s) => s.entity_id.startsWith("person.") && s.state === "home"), musicLights: on("input_boolean.home_base_music_lights"), rooms };
-  } catch { return { ...empty, configured: true }; }
+  } catch (e) { return { ...empty, configured: true, problem: `Home Assistant sent something unreadable (${String((e as Error)?.message ?? e).slice(0, 80)})` }; }
 }
 
 /** Which lights are on, and in which rooms, in one small call (all the screens share the answer for a few seconds). */

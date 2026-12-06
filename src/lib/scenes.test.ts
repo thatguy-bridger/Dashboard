@@ -107,7 +107,7 @@ test("settle: dwell time, urgent scenes, and scenes that stop applying", () => {
   assert.equal(settle({ scene: "idle", since: now }, idle, now + 1000, 20).since, now);           // same scene: unchanged
 });
 
-test("day: a busy day (enough events left, or school/church) shows the timeline, below music and soon, above morning", () => {
+test("day: a busy day (enough events left, or school/church) shows the timeline, below music and soon, below morning (weather first on a school morning)", () => {
   const now = at(12);
   const three = [ev(now, 60), ev(now, 120), ev(now, 180)];
   assert.equal(decide(base(now, { events: three })).scene, "day");
@@ -116,14 +116,28 @@ test("day: a busy day (enough events left, or school/church) shows the timeline,
   assert.equal(decide(base(now, { events: [ev(now, 90, { kind: "church", allDay: true })] })).scene, "idle");     // all-day events don't make a busy day
   assert.equal(decide(base(now, { events: three, music: { playing: true, track: "x", at: now } })).scene, "music");
   assert.equal(decide(base(now, { events: [ev(now, 10), ...three] })).scene, "soon");
-  assert.equal(decide(base(at(7, 30), { events: [ev(at(7, 30), 90, { kind: "school" })] })).scene, "day");           // beats the morning summary
+  assert.equal(decide(base(at(7, 30), { events: [ev(at(7, 30), 90, { kind: "school" })] })).scene, "morning");           // the morning (weather first) wins until morning ends
   assert.equal(decide(base(now, { events: three, config: { dayMinEvents: 5 } })).scene, "idle");
   assert.equal(decide(base(now, { events: three, config: { disabled: ["day"] } })).scene, "idle");
   assert.equal(decide(base(at(23, 50), { events: [ev(at(23, 50), 5, { tier: 0 })] })).scene, "night");
 });
 
-test("music lights on: the Music scene takes priority even with nothing playing", () => {
+test("music lights on with nothing playing: the glance stays, unless musicLightsShowMusic is on", () => {
   const n = at(15);
   assert.notEqual(decide(base(n)).scene, "music");
-  assert.equal(decide(base(n, { musicLights: true })).scene, "music");
+  assert.equal(decide(base(n, { musicLights: true })).scene, "idle");
+  assert.equal(decide(base(n, { musicLights: true, config: { musicLightsShowMusic: true } as never })).scene, "music");
+});
+
+test("music lights alone don't hide the morning weather; a song playing still wins", () => {
+  const m = at(7, 30);
+  assert.equal(decide(base(m, { musicLights: true })).scene, "morning");
+  assert.equal(decide(base(m, { musicLights: true, music: { playing: true, track: "x", at: m } })).scene, "music");
+});
+
+test("a school morning shows the morning (weather first) before the busy-day timeline", () => {
+  const m = at(7, 30);
+  const school = [ev(m + 30 * 60000, 50, { kind: "school" }), ev(m + 90 * 60000, 50, { kind: "school" }), ev(m + 150 * 60000, 50, { kind: "school" })];
+  assert.equal(decide(base(m, { events: school })).scene, "morning");
+  assert.equal(decide(base(at(10), { events: school.map((e) => ({ ...e, start: e.start + 9000, end: e.end + 9000 })) })).scene, "day");
 });

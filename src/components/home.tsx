@@ -119,6 +119,11 @@ export function HomePage(p: SceneProps) {
   const stays = (l: Device) => /\bled\b/i.test(l.name);
 
   if (!home?.configured) return <div className="sc home"><div className="card"><div className="cap">Home</div><div className="mid">Home control isn&apos;t set up yet.</div></div></div>;
+  if (home && !home.reachable) return (
+    <div className="sc home"><div className="card home-problem"><div className="cap">Home</div><div className="mid">The lights and fans can&apos;t load right now.</div>
+      <div className="small">{home.problem ?? "Home Assistant didn't answer."}</div>
+      <button className="btn" onClick={(e) => { e.stopPropagation(); reloadHome(); }}>Try again</button></div></div>
+  );
   return (
     <div className="sc home" onClick={(e) => e.stopPropagation()}>
       <div className="hscroll">

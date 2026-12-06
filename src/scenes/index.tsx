@@ -4,7 +4,7 @@
 import { resolveConfig, type SceneId } from "@/lib/scenes";
 import { countdown, fmtTime, until, when } from "@/lib/format";
 import { Icon } from "@/components/Icon";
-import { TodayScene } from "@/components/today";
+import { MorningGlance, UpcomingGlance } from "@/components/glance";
 import { LyricTicker, LyricsBlock } from "@/components/lyrics";
 import { GradientTitle } from "@/components/title";
 import { AlbumLine, ArtistsLine, ArtTile, Clock, DateLine, Dot, EventList, Progress, Transport, VolumePill, WeatherCard } from "@/components/widgets";
@@ -157,4 +157,6 @@ function Offline(p: SceneProps) {
   );
 }
 
-export const SCENE_VIEWS: Record<SceneId, (p: SceneProps) => React.JSX.Element> = { idle: TodayScene, music: MusicScene, soon: Soon, day: Day, morning: Morning, night: Night, away: Away, offline: Offline };
+// Idle, Day and Morning are the glance screen (src/components/glance.tsx): one steady layout that follows the time of day. The older Day and Morning views stay below for reference.
+export const SCENE_VIEWS: Record<SceneId, (p: SceneProps) => React.JSX.Element> = { idle: UpcomingGlance, music: MusicScene, soon: Soon, day: UpcomingGlance, morning: MorningGlance, night: Night, away: Away, offline: Offline };
+export const LEGACY_VIEWS = { day: Day, morning: Morning };
