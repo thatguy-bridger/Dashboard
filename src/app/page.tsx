@@ -334,9 +334,10 @@ export default function Page() {
   const ctx: SourceCtx = { ...baseCtx, scene: shownScene };
   const props = { now, data: data && !widgets.includes("weather") ? { ...data, weather: null } : data, theme, away, events: viewEvents, music, art, lyric, slots, ctx, control, home: homeView, call: callOpt, reloadHome: loadHome, hideRooms: cfg?.hideRooms ?? [] };
   const backdropOn = shownScene === "music" && !showingPage && !!art;
-  const railHidden = scene === "night" || scene === "offline" || controlMode;
+  const railHidden = true;                                           // no sidebar: each screen shows what it needs when it needs it (settings: the hidden corner tap)
+  const quiet = scene === "night" || scene === "offline" || controlMode;
   const activeRail: RailId | null = showingPage ? (viewKey.slice(5) === "home" ? "home" : viewKey.slice(5) === "mail" ? "mail" : viewKey.slice(5) === "journal" ? "journal" : viewKey.slice(5) === "today" ? "calendar" : viewKey.slice(5) === "weather" ? "weather" : "today") : railFor(shownScene);
-  const zonesOn = (!showingPage || viewKey === "page:home") && !railHidden;
+  const zonesOn = (!showingPage || viewKey === "page:home") && !quiet;
   const headerMode = showingPage ? "full" : HEADER_MODE[shownScene];
   const timeline = !showingPage && (shownScene === "soon" || shownScene === "day") ? <Timeline events={viewEvents} now={now} compact={shownScene === "soon"} /> : undefined;
   // the island: the most pressing thing from OTHER pages, satellites beside it
