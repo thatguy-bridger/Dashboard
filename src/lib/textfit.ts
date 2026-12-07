@@ -10,7 +10,7 @@
 /** Everything that can cut text off: one-liners with "…" and blocks with a line limit. */
 export const FIT_TARGETS = [
   ".fit", ".clamp", ".clamp1", ".clamp2", ".clamp3", ".tl-title", ".tl-time", ".ev-tags", ".pill b", ".welcome-row span", ".tc-head .cap",
-  ".astack-name", ".astack-artist", ".pp-name", ".mmeta .track", ".pp-chip span", ".isl-lyr", ".gl-when", ".lb-chip", ".pe-btn", ".stalenote", ".gt-layer",
+  ".pp-name", ".mmeta .track", ".pp-chip span", ".isl-lyr", ".gl-when", ".lb-chip", ".pe-btn", ".stalenote", ".gt-layer",
   "[data-fit]",
 ].join(", ");
 

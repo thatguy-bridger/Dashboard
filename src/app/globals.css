@@ -648,21 +648,8 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .home-problem .btn { align-self: flex-start; margin-top: calc(1 * var(--u)); padding: calc(1.4 * var(--u)) calc(3 * var(--u)); border-radius: 99px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); color: inherit; font: inherit; font-weight: 600; }
 .gl-main > .gl-next { flex: 1 1 0; justify-content: center; } .gl-main > .gl-list { flex: 1.2 1 0; }
 
-/* The TV's album stack and song change (src/components/albumstack.tsx; timings in src/lib/stack.ts) */
-.astack-wrap { margin-top: calc(2 * var(--u)); flex: none; }
-.astack { position: relative; height: calc(15 * var(--u)); --card: calc(15 * var(--u)); }
-.astack .acard { position: absolute; left: 0; top: 0; width: var(--card); height: var(--card); object-fit: cover; border-radius: calc(calc(1.6 * var(--u)) * var(--rs)); box-shadow: 0 calc(.8 * var(--u)) calc(2.4 * var(--u)) rgba(0,0,0,.5); transform-origin: 50% 50%; will-change: transform, opacity;
-  transition: transform 700ms cubic-bezier(.65,0,.35,1), opacity 420ms ease, filter 700ms ease; animation: acardIn 520ms cubic-bezier(.2,.8,.2,1) both; }
-.astack.instant .acard { transition: none; }
-@keyframes acardIn { from { opacity: 0; } }
-.astack-cap { display: flex; align-items: baseline; gap: calc(1.2 * var(--u)); margin-top: calc(1.4 * var(--u)); min-width: 0; white-space: nowrap; animation: metaIn 420ms ease both; }
-.astack-cap .astack-name { font-size: calc(2.2 * var(--u)); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.astack-cap .astack-artist { font-size: calc(1.8 * var(--u)); opacity: .6; overflow: hidden; text-overflow: ellipsis; }
+/* the big cover swaps instantly: the song change's travelling cover hides the swap (src/components/nextsweep.tsx) */
 .sc.music .mbody .art.hero { transition: none; }
-.sc.music .mbody.swap-out .art.hero { opacity: 0; filter: blur(calc(1.2 * var(--u))) brightness(.7); transition: opacity 420ms cubic-bezier(.4,0,1,1), filter 420ms ease-in; }
-.sc.music .mmeta.entering > .cap, .sc.music .mmeta.entering > .track, .sc.music .mmeta.entering > .artists, .sc.music .mmeta.entering > .album, .sc.music .mmeta.entering > .lyrics { animation: metaIn 450ms cubic-bezier(.2,.8,.2,1) 1150ms both; }
-@keyframes metaIn { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
-@media (prefers-reduced-motion: reduce) { .astack .acard { transition: none; animation: none; } .sc.music .mmeta.entering > * { animation: none !important; } }
 
 /* event tags: "(Crescent 1st Ward) Church" shows as "Church" with a small #Crescent 1st Ward under it (lib/evtitle.ts) */
 .ev-tags { display: block; font-size: calc(1.45 * var(--u)); font-weight: 600; line-height: 1.2; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .01em; }
@@ -678,3 +665,23 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .gl-main > .gl-next { flex: 1 0 auto; }
 @media (orientation: portrait) { .sc.music .mrow { flex-wrap: wrap; } }    /* narrow screens: the play button drops under the controls instead of off the edge */
 .fit { display: inline-block; max-width: 100%; vertical-align: bottom; }   /* a box of its own, so a long label can be measured, shrunk and rolled */
+
+/* The TV's up next and song change (src/components/nextsweep.tsx; path and timing in src/lib/sweep.ts). Transforms only: smooth on a slow TV. */
+.sc.music .mbody { position: relative; }
+.sc.music { --peek: calc(18 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) * .42 + 3.4 * var(--u)); }
+.sweep-peek-wrap { position: fixed; right: 0; top: 50%; width: calc(var(--peek) * .42); height: var(--peek); margin-top: calc(var(--peek) / -2); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+.sweep-peek-wrap.gone { visibility: hidden; animation: none; }
+.sweep-peek { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); object-fit: cover; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.55); }
+.sweep-cap { position: absolute; right: 100%; top: 50%; height: calc(var(--peek) * 1.8); margin-top: calc(var(--peek) * -.9); margin-right: calc(1.2 * var(--u)); writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; gap: calc(1 * var(--u)); white-space: nowrap; overflow: hidden; }
+.sweep-cap .cap { font-size: calc(1.3 * var(--u)); }
+.sweep-cap .sweep-name { font-size: calc(1.8 * var(--u)); font-weight: 650; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; }
+@keyframes peekIn { from { transform: translateX(calc(var(--peek) * .7)); opacity: 0; } }
+.sweep-fly { position: fixed; left: 0; top: 0; z-index: 60; transform-origin: 0 0; object-fit: cover; pointer-events: none; will-change: transform; box-shadow: 0 calc(1.4 * var(--u)) calc(4 * var(--u)) rgba(0,0,0,.55); backface-visibility: hidden; }
+.sweep-ghost { position: absolute; overflow: hidden; pointer-events: none; z-index: 2; will-change: transform; }
+.sweep-ghost .ghost-in { position: absolute; left: 0; top: 0; will-change: transform; }
+.sweep-ghost *, .sweep-ghost *::before, .sweep-ghost *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .sweep-peek-wrap { animation: none; } }
+
+/* the wipe line is soft: new text fades in just right of it, old text fades out over the same strip */
+.sc.music .mmeta.sweeping { margin-right: calc(-1 * var(--sweep-f, 48px)); padding-right: var(--sweep-f, 48px); -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); }
+.sweep-ghost { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--sweep-f, 48px)); mask-image: linear-gradient(to left, transparent, #000 var(--sweep-f, 48px)); }

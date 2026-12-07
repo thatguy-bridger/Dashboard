@@ -36,7 +36,12 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
   };
   // fake synced lyrics around 1:40 (position 100 s at the moment the data is generated, then the clock moves on)
   const lines: [number, string][] = [[84, "I been out here workin' all night"], [89, "Tellin' you the things you never heard"], [94, ""], [98, "Lights down low, I'm moving like a ghost"], [103, long ? "Every single word that you ever said still echoes through the hallway of my head tonight" : "Every word you said is on repeat"], [108, "Hold me closer, hold me tight"], [113, "Say you'll stay until the morning light"], [118, "Never let me go"], [124, "(instrumental)"]];
-  const lyrics = withLyrics ? { id: "mock1", lines: lines.map(([t, x]) => [t, x] as [number, string]) } : null;
+  let lyrics = withLyrics ? { id: "mock1", lines: lines.map(([t, x]) => [t, x] as [number, string]) } : null;
+  if (withLyrics && cycleSec && (s === "music" || s === "nightmusic")) {      // ?cycle: every song gets a few lines spread over its short length
+    const k = Math.floor(now / 1000 / cycleSec), step = cycleSec / 5;
+    const words = ["Lights down low, I'm moving like a ghost", "Every word you said is on repeat", "Hold me closer, hold me tight", "Say you'll stay until the morning light", "Never let me go"];
+    lyrics = { id: `${CYCLE[k % CYCLE.length].id}-${k}`, lines: words.map((x, i) => [i * step + 0.2, x] as [number, string]) };
+  }
   const school = { day: "A", now: { period: "3", class: "Chemistry", room: "214", start: m(-20), end: m(30) }, next: { period: "4", class: "Pre-Calculus", room: "118", start: m(35), end: m(85) }, periods: [
     { period: "1", class: "English 11", room: "102", start: m(-170), end: m(-120) }, { period: "2", class: "Seminary", room: "Annex", start: m(-110), end: m(-60) }, { period: "3", class: "Chemistry", room: "214", start: m(-20), end: m(30) },
     { period: "4", class: "Pre-Calculus", room: "118", start: m(35), end: m(85) }, { period: "5", class: "Lunch", start: m(90), end: m(120) }, { period: "6", class: "US History", room: "301", start: m(125), end: m(175) }] };
