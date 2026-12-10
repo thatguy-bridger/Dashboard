@@ -39,7 +39,7 @@ function MusicScene(p: SceneProps) {
   const id = m.trackId ?? m.track;
   const controls = (p.data?.screen as Record<string, unknown> | undefined)?.musicControls !== 0;
   return (
-    <div className={`sc music ${tv && (sweep.up.length || sweep.flying) ? "has-peek" : ""}`}>
+    <div className={`sc music ${tv ? "tv" : ""} ${tv && (sweep.up.length || sweep.flying) ? "has-peek" : ""}`}>
       <div ref={bodyRef} className="mbody">
         <ArtTile src={tv ? sweep.heroSrc ?? p.art : p.art} className="art hero" />
         <div className="mmeta">
@@ -57,7 +57,7 @@ function MusicScene(p: SceneProps) {
             </>
           )}
           <div className="mprog"><Progress m={m} now={p.now} /></div>
-          {controls && <div className="mrow"><Transport m={m} control={p.control} /><PlayEntry data={p.data} playingOn={m.device} control={p.control} /></div>}
+          {controls && <div className="mrow"><Transport m={m} control={p.control} />{!tv && <PlayEntry data={p.data} playingOn={m.device} control={p.control} />}</div>}      {/* the TV isn't touched: small controls, no "play something" */}
           {!tv && m.next && <div className="small fit mnext">Next · {m.next.track}{m.next.artist ? ` · ${m.next.artist}` : ""}</div>}
         </div>
         {tv && <SweepGhost s={sweep} />}

@@ -668,7 +668,11 @@ body { font-weight: 500; font-variant-numeric: normal; }
 
 /* The TV's up next and song change (src/components/nextsweep.tsx; path and timing in src/lib/sweep.ts). Transforms only: smooth on a slow TV. */
 .sc.music .mbody { position: relative; }
-.sc.music { --peek: calc(24 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) + 2.6 * var(--u)); }
+.sc.music { --peek: calc(24 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) + 2.2 * var(--u)); }      /* the column is 1.2u in from the frame's edge: 1u between the volume bar and the covers */
+/* the TV isn't touched (the controller is): small controls, a thin volume bar, more room for the words */
+.sc.music.tv .mbody { gap: calc(2 * var(--u)); }
+.sc.music.tv .mrow { --u: calc(max(1vmin, 5.4px) * .62); justify-content: flex-start; opacity: .8; }
+.sc.music.tv .vol { width: calc(2.2 * var(--u)); }
 /* the up-next column: the next song's cover in front with its name on it, the next few tucked behind and below (places: src/lib/stack.ts upPlace) */
 .upstack { position: fixed; right: calc(1.2 * var(--u)); top: 50%; width: var(--peek); transform: translateY(-50%); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
 .up-cap { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); z-index: 70; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); overflow: hidden; background: linear-gradient(to bottom, transparent 45%, rgba(0,0,0,.72)); }
@@ -681,6 +685,9 @@ body { font-weight: 500; font-variant-numeric: normal; }
   box-shadow: 0 calc(.8 * var(--u)) calc(2.6 * var(--u)) rgba(0,0,0,.55); will-change: transform; backface-visibility: hidden;
   transition: transform 900ms cubic-bezier(.3,.75,.2,1) 120ms, opacity 700ms ease 120ms; }
 .upcard img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.upcard::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background: linear-gradient(to bottom, transparent, rgba(0,0,0,.7)); transition: opacity 400ms ease 300ms; }
+.upcard-name { position: absolute; z-index: 1; left: calc(1.1 * var(--u)); right: calc(1.1 * var(--u)); bottom: calc(1 * var(--u)); font-size: calc(2 * var(--u)); font-weight: 700; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px calc(.6 * var(--u)) rgba(0,0,0,.6); transition: opacity 400ms ease 300ms; }
+.upcard.front::after, .upcard.front .upcard-name { opacity: 0; transition-delay: 0ms; }      /* the front card has the bigger "Up next" caption instead */
 .upcard.out { transition: none; }      /* the flying copy has taken its place */
 .up-blank { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: calc(6 * var(--u)); font-weight: 700; color: var(--fg2); }
 @keyframes peekIn { from { transform: translate(calc(var(--peek) * .7), -50%); opacity: 0; } }

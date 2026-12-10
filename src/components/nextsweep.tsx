@@ -165,9 +165,10 @@ export function SweepLayer({ s }: { s: Sweep }) {
           </div>
           <div className="up-cards" style={{ height: `calc(${upHeight(UP.shown).toFixed(4)} * var(--peek))` }}>
             {s.up.map((c, i) => (
-              <div key={c.id} className={`upcard${i === 0 ? " lead" : ""}${i < out ? " out" : ""}`} style={place(i < out ? -1 : i - out)}>
+              <div key={c.id} className={`upcard${i === 0 ? " lead" : ""}${i < out ? " out" : ""}${i - out === 0 ? " front" : ""}`} style={place(i < out ? -1 : i - out)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {c.art ? <img src={c.art} alt="" draggable={false} decoding="async" /> : <span className="up-blank">{c.track.slice(0, 1)}</span>}
+                <span className="upcard-name">{c.track}</span>{/* on the strip that shows below the card in front (the front one has the bigger caption instead) */}
               </div>
             ))}
           </div>
