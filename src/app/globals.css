@@ -668,14 +668,14 @@ body { font-weight: 500; font-variant-numeric: normal; }
 
 /* The TV's up next and song change (src/components/nextsweep.tsx; path and timing in src/lib/sweep.ts). Transforms only: smooth on a slow TV. */
 .sc.music .mbody { position: relative; }
-.sc.music { --peek: calc(19 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) + 6 * var(--u)); }
-/* the up-next column: the next song's name, its cover in front, the next few tucked behind and below (places: src/lib/stack.ts upPlace) */
-.upstack { position: fixed; right: calc(2.6 * var(--u)); top: 50%; width: var(--peek); transform: translateY(-50%); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
-.up-cap { height: calc(9.6 * var(--u)); position: relative; margin-bottom: calc(1.2 * var(--u)); }
-.up-cap-in { position: absolute; left: calc(-.15 * var(--peek)); right: calc(-.15 * var(--peek)); bottom: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(.3 * var(--u)); animation: upCapIn 500ms cubic-bezier(.2,.8,.2,1) both; }
-.up-cap .cap { font-size: calc(1.3 * var(--u)); }
-.up-name { font-size: calc(2.1 * var(--u)); font-weight: 700; line-height: 1.12; color: var(--fg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.up-artist { font-size: calc(1.5 * var(--u)); color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sc.music { --peek: calc(24 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) + 2.6 * var(--u)); }
+/* the up-next column: the next song's cover in front with its name on it, the next few tucked behind and below (places: src/lib/stack.ts upPlace) */
+.upstack { position: fixed; right: calc(1.2 * var(--u)); top: 50%; width: var(--peek); transform: translateY(-50%); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+.up-cap { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); z-index: 70; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); overflow: hidden; background: linear-gradient(to bottom, transparent 45%, rgba(0,0,0,.72)); }
+.up-cap-in { position: absolute; left: calc(1.2 * var(--u)); right: calc(1.2 * var(--u)); bottom: calc(1.2 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: calc(.3 * var(--u)); animation: upCapIn 500ms cubic-bezier(.2,.8,.2,1) 350ms both; }
+.up-cap .cap { font-size: calc(1.3 * var(--u)); color: rgba(255,255,255,.7); }
+.up-name { font-size: calc(2.1 * var(--u)); font-weight: 700; line-height: 1.12; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.up-artist { font-size: calc(1.5 * var(--u)); color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .up-cards { position: relative; width: var(--peek); }
 .upcard { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); transform-origin: 0 0; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); overflow: hidden; background: var(--fg3, rgba(255,255,255,.12));
   box-shadow: 0 calc(.8 * var(--u)) calc(2.6 * var(--u)) rgba(0,0,0,.55); will-change: transform; backface-visibility: hidden;

@@ -1,6 +1,6 @@
 "use client";
 // The TV's "up next" and its song change (the path and timing are in src/lib/sweep.ts).
-//   waiting   a column at the right edge: "Up next" and the song's name, its cover in front, and the next few covers tucked behind and
+//   waiting   a column at the right edge: the next song's cover in front with "Up next" and its name on it, the next few covers tucked behind and
 //             below it, each a little smaller with a strip of its art showing (places in src/lib/stack.ts upPlace)
 //   change    the front cover sets off across the screen; as its leading edge passes, the old title and lyrics are wiped away and the new
 //             ones are already there behind it; it grows into the big cover's place and becomes it; the column scrolls up one
