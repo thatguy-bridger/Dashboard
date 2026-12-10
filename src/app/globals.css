@@ -668,19 +668,28 @@ body { font-weight: 500; font-variant-numeric: normal; }
 
 /* The TV's up next and song change (src/components/nextsweep.tsx; path and timing in src/lib/sweep.ts). Transforms only: smooth on a slow TV. */
 .sc.music .mbody { position: relative; }
-.sc.music { --peek: calc(18 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) * .42 + 3.4 * var(--u)); }
-.sweep-peek-wrap { position: fixed; right: 0; top: 50%; width: calc(var(--peek) * .42); height: var(--peek); margin-top: calc(var(--peek) / -2); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
-.sweep-peek-wrap.gone { visibility: hidden; animation: none; }
-.sweep-peek { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); object-fit: cover; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.55); }
-.sweep-cap { position: absolute; right: 100%; top: 50%; height: calc(var(--peek) * 1.8); margin-top: calc(var(--peek) * -.9); margin-right: calc(1.2 * var(--u)); writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; gap: calc(1 * var(--u)); white-space: nowrap; overflow: hidden; }
-.sweep-cap .cap { font-size: calc(1.3 * var(--u)); }
-.sweep-cap .sweep-name { font-size: calc(1.8 * var(--u)); font-weight: 650; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; }
-@keyframes peekIn { from { transform: translateX(calc(var(--peek) * .7)); opacity: 0; } }
+.sc.music { --peek: calc(19 * var(--u)); } .sc.music.has-peek .mbody { padding-right: calc(var(--peek) + 6 * var(--u)); }
+/* the up-next column: the next song's name, its cover in front, the next few tucked behind and below (places: src/lib/stack.ts upPlace) */
+.upstack { position: fixed; right: calc(2.6 * var(--u)); top: 50%; width: var(--peek); transform: translateY(-50%); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+.up-cap { height: calc(9.6 * var(--u)); position: relative; margin-bottom: calc(1.2 * var(--u)); }
+.up-cap-in { position: absolute; left: calc(-.15 * var(--peek)); right: calc(-.15 * var(--peek)); bottom: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(.3 * var(--u)); animation: upCapIn 500ms cubic-bezier(.2,.8,.2,1) both; }
+.up-cap .cap { font-size: calc(1.3 * var(--u)); }
+.up-name { font-size: calc(2.1 * var(--u)); font-weight: 700; line-height: 1.12; color: var(--fg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.up-artist { font-size: calc(1.5 * var(--u)); color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.up-cards { position: relative; width: var(--peek); }
+.upcard { position: absolute; left: 0; top: 0; width: var(--peek); height: var(--peek); transform-origin: 0 0; border-radius: calc(calc(1.8 * var(--u)) * var(--rs)); overflow: hidden; background: var(--fg3, rgba(255,255,255,.12));
+  box-shadow: 0 calc(.8 * var(--u)) calc(2.6 * var(--u)) rgba(0,0,0,.55); will-change: transform; backface-visibility: hidden;
+  transition: transform 900ms cubic-bezier(.3,.75,.2,1) 120ms, opacity 700ms ease 120ms; }
+.upcard img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.upcard.out { transition: none; }      /* the flying copy has taken its place */
+.up-blank { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: calc(6 * var(--u)); font-weight: 700; color: var(--fg2); }
+@keyframes peekIn { from { transform: translate(calc(var(--peek) * .7), -50%); opacity: 0; } }
+@keyframes upCapIn { from { opacity: 0; transform: translateY(calc(.8 * var(--u))); } }
 .sweep-fly { position: fixed; left: 0; top: 0; z-index: 60; transform-origin: 0 0; object-fit: cover; pointer-events: none; will-change: transform; box-shadow: 0 calc(1.4 * var(--u)) calc(4 * var(--u)) rgba(0,0,0,.55); backface-visibility: hidden; }
 .sweep-ghost { position: absolute; overflow: hidden; pointer-events: none; z-index: 2; will-change: transform; }
 .sweep-ghost .ghost-in { position: absolute; left: 0; top: 0; will-change: transform; }
 .sweep-ghost *, .sweep-ghost *::before, .sweep-ghost *::after { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .sweep-peek-wrap { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .upstack, .up-cap-in { animation: none; } .upcard { transition: none; } }
 
 /* the wipe line is soft: new text fades in just right of it, old text fades out over the same strip */
 .sc.music .mmeta.sweeping { margin-right: calc(-1 * var(--sweep-f, 48px)); padding-right: var(--sweep-f, 48px); -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); }

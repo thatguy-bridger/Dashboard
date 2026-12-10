@@ -1,17 +1,20 @@
 "use client";
 // The TV's "up next" and its song change (the path and timing are in src/lib/sweep.ts).
-//   waiting   the next song's cover peeks in at the far right edge of the screen, its name running up beside it
-//   change    that cover sets off across the screen; as its leading edge passes, the old title and lyrics are wiped away and the new
-//             ones are already there behind it; it grows into the big cover's place and becomes it; the song after slides in at the edge
+//   waiting   a column at the right edge: "Up next" and the song's name, its cover in front, and the next few covers tucked behind and
+//             below it, each a little smaller with a strip of its art showing (places in src/lib/stack.ts upPlace)
+//   change    the front cover sets off across the screen; as its leading edge passes, the old title and lyrics are wiped away and the new
+//             ones are already there behind it; it grows into the big cover's place and becomes it; the column scrolls up one
 // Only transforms move, as keyframe animations the browser runs by itself, so a slow TV doesn't stutter:
 //   the wipe moves a box that clips (overflow: hidden) one way and its contents the same distance back, so the text stays still and the
 //   clip line travels. The old text is a frozen copy of the text column as it last looked.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { stackCards, type StackCard } from "@/lib/stack";
+import { stackCards, UP, upHeight, upPlace, type StackCard } from "@/lib/stack";
 import { SWEEP, sweepPlan, type Box } from "@/lib/sweep";
 import type { PredMusic } from "@/lib/predict";
 
-export type Sweep = { heroSrc: string | null; ghost: string | null; flying: StackCard | null; next: StackCard | null; run: number };
+export type Sweep = { heroSrc: string | null; ghost: string | null; flying: StackCard | null; up: StackCard[]; run: number };
+
+const same = (a: StackCard[], b: StackCard[]) => a.length === b.length && a.every((c, i) => c.id === b[i].id && c.art === b[i].art && c.track === b[i].track);
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const box = (r: DOMRect): Box => ({ x: r.left, y: r.top, w: r.width, h: r.height });
@@ -21,9 +24,9 @@ const EASES = [SWEEP.crossEase, SWEEP.landEase, "linear"];
 /** `bodyRef` holds the Music screen body (the big cover is `.art.hero`, the text column `.mmeta`). */
 export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React.RefObject<HTMLElement | null>, enabled: boolean): Sweep {
   const id = m?.trackId ?? m?.track ?? "";
-  const next = useMemo(() => stackCards(m, 1)[0] ?? null, [m]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [st, setSt] = useState<Sweep>({ heroSrc: art, ghost: null, flying: null, next, run: 0 });
-  const prev = useRef<{ id: string; next: StackCard | null; art: string | null }>({ id, next, art });
+  const up = useMemo(() => stackCards(m, UP.shown + 1), [m]); // eslint-disable-line react-hooks/exhaustive-deps   (one more waits hidden at the back)
+  const [st, setSt] = useState<Sweep>({ heroSrc: art, ghost: null, flying: null, up, run: 0 });
+  const prev = useRef<{ id: string; up: StackCard[]; art: string | null }>({ id, up, art });
   const snap = useRef<string | null>(null);
   const running = useRef(false);
   const stale = useRef<string | null>(null);
@@ -37,23 +40,23 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
     const p = prev.current;
     const meta = bodyRef.current?.querySelector<HTMLElement>(".mmeta");
     if (p.id === id) {
-      prev.current = { id, next, art };
+      prev.current = { id, up, art };
       if (running.current) return;
       if (meta) snap.current = meta.innerHTML;
-      setSt((s) => (s.next?.id === next?.id && s.next?.art === next?.art ? s : { ...s, next }));
+      setSt((s) => (same(s.up, up) ? s : { ...s, up }));
       return;
     }
-    prev.current = { id, next, art };
+    prev.current = { id, up, art };
     stale.current = p.art;
     stop();
     if (!enabled || !p.id || !snap.current || reduced()) {           // first song or less motion: just swap
       running.current = false;
-      setSt((s) => ({ ...s, heroSrc: art && art !== p.art ? art : s.heroSrc, ghost: null, flying: null, next }));
+      setSt((s) => ({ ...s, heroSrc: art && art !== p.art ? art : s.heroSrc, ghost: null, flying: null, up }));
       return;
     }
     running.current = true;
-    const card: StackCard = p.next?.id === id ? p.next : { id, track: m?.track ?? "", artist: m?.artist ?? "", art: m?.art ?? art ?? undefined };
-    setSt((s) => ({ heroSrc: p.art ?? s.heroSrc, ghost: snap.current, flying: card, next: s.next, run: s.run + 1 }));
+    const card: StackCard = p.up[0]?.id === id ? p.up[0] : { id, track: m?.track ?? "", artist: m?.artist ?? "", art: m?.art ?? art ?? undefined };
+    setSt((s) => ({ heroSrc: p.art ?? s.heroSrc, ghost: snap.current, flying: card, up: s.up, run: s.run + 1 }));
   });
 
   // the change itself: a handful of keyframe animations started together
@@ -65,7 +68,7 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
     const ghost = body?.querySelector<HTMLElement>(".sweep-ghost");
     const ghostIn = ghost?.firstElementChild as HTMLElement | null;
     const fly = document.querySelector<HTMLElement>(".sweep-fly");
-    const peek = document.querySelector<HTMLElement>(".sweep-peek");
+    const peek = document.querySelector<HTMLElement>(".upcard.lead");
     if (!body || !hero || !meta || !fly || typeof fly.animate !== "function") { finish(); return; }
 
     const to = box(hero.getBoundingClientRect());
@@ -111,7 +114,7 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
         anims.current.forEach((a) => a.cancel()); anims.current = [];
         meta?.classList.remove("sweeping");
         running.current = false;
-        setSt((s) => ({ ...s, flying: null, next: prev.current.next }));
+        setSt((s) => ({ ...s, flying: null, up: prev.current.up }));
       }, 140);
     }
     return () => { stop(); meta?.classList.remove("sweeping"); };
@@ -133,15 +136,36 @@ export function SweepGhost({ s }: { s: Sweep }) {
   return <div className="sweep-ghost" aria-hidden><div className="mmeta ghost-in" dangerouslySetInnerHTML={{ __html: s.ghost }} /></div>;
 }
 
-/** The cover waiting at the right edge, and the one crossing the screen. Not tappable. */
+/** The up-next column at the right edge, and the cover crossing the screen. Not tappable.
+ *  Cards are placed with transforms only (upPlace), keyed by song, so when the front one flies off the rest slide up a slot on their own. */
 export function SweepLayer({ s }: { s: Sweep }) {
+  const out = s.flying && s.up[0]?.id === s.flying.id ? 1 : 0;       // the front card is the one flying across: the rest move up
+  const top = s.up[out];
+  const place = (slot: number) => {
+    const p = upPlace(slot);
+    return { transform: `translate3d(calc(${p.x.toFixed(4)} * var(--peek)), calc(${p.y.toFixed(4)} * var(--peek)), 0) scale(${p.scale})`, opacity: p.opacity, zIndex: p.z };
+  };
   return (
     <>
-      {s.next && (
-        <div className={`sweep-peek-wrap ${s.flying ? "gone" : ""}`} key={s.next.id} aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {s.next.art && <img className="sweep-peek" src={s.next.art} alt="" draggable={false} decoding="async" />}
-          <div className="sweep-cap"><span className="cap">Up next</span><span className="sweep-name">{s.next.track}</span></div>
+      {s.up.length > 0 && (
+        <div className="upstack" aria-hidden>
+          <div className="up-cap">
+            {top && (
+              <div className="up-cap-in" key={top.id}>
+                <span className="cap">Up next</span>
+                <span className="up-name">{top.track}</span>
+                {top.artist && <span className="up-artist">{top.artist}</span>}
+              </div>
+            )}
+          </div>
+          <div className="up-cards" style={{ height: `calc(${upHeight(UP.shown).toFixed(4)} * var(--peek))` }}>
+            {s.up.map((c, i) => (
+              <div key={c.id} className={`upcard${i === 0 ? " lead" : ""}${i < out ? " out" : ""}`} style={place(i < out ? -1 : i - out)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {c.art ? <img src={c.art} alt="" draggable={false} decoding="async" /> : <span className="up-blank">{c.track.slice(0, 1)}</span>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -39,7 +39,7 @@ function MusicScene(p: SceneProps) {
   const id = m.trackId ?? m.track;
   const controls = (p.data?.screen as Record<string, unknown> | undefined)?.musicControls !== 0;
   return (
-    <div className={`sc music ${tv && (sweep.next || sweep.flying) ? "has-peek" : ""}`}>
+    <div className={`sc music ${tv && (sweep.up.length || sweep.flying) ? "has-peek" : ""}`}>
       <div ref={bodyRef} className="mbody">
         <ArtTile src={tv ? sweep.heroSrc ?? p.art : p.art} className="art hero" />
         <div className="mmeta">
