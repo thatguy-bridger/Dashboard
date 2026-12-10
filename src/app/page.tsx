@@ -13,7 +13,7 @@ import { setHours24 } from "@/lib/format";
 import { resolvePulse, reloadDue } from "@/lib/pulse";
 import { cssVars, resolveTheme } from "@/lib/theme";
 import { mockData, mockHome, type Scenario } from "@/lib/mock";
-import type { ScreenData } from "@/lib/types";
+import type { Music, ScreenData } from "@/lib/types";
 import { post, useApi } from "@/lib/useApi";
 import { preload, useArtColors, useStableArt } from "@/lib/useArt";
 import { useLayers } from "@/lib/useLayers";
@@ -38,7 +38,7 @@ import { buildActivities } from "@/lib/activities";
 import { selectIsland, type IslandMemory, type IslandPage, type IslandPin } from "@/lib/island";
 import { Timeline } from "@/components/timeline";
 import { findOverlaps, inside, type Box } from "@/lib/layout";
-import { applyHome, applyMusic, blendPosition, failOpt, liveEvents, overridesFor, pickLyrics, positionOf, predictMusic, reportedFor, resolveOpt, setOpt, type Opt } from "@/lib/predict";
+import { applyHome, applyMusic, blendPosition, confirmedOnly, failOpt, liveEvents, overridesFor, pickLyrics, positionOf, predictMusic, reportedFor, resolveOpt, setOpt, type Opt } from "@/lib/predict";
 import type { Call } from "@/lib/useApi";
 import { SCENE_VIEWS } from "@/scenes";
 import { PAGES } from "@/calm";
@@ -182,7 +182,9 @@ export default function Page() {
   const events = useMemo(() => liveEvents(data?.agenda?.events ?? [], now), [data?.agenda, now]);           // a passed event drops out on its own
   // ----- music: the clock decides, reports only correct it (rollover to the next song, gentle reconcile, optimistic keys) -----
   // Permuta refreshes this every few seconds while it runs; if its report is old (computer closed) the song shown would be a guess, so show none.
-  const rawMusic = data?.music && data.music.track && now - Number(data.music.at ?? 0) < 150000 ? data.music : null;
+  const reported = data?.music && data.music.track && now - Number(data.music.at ?? 0) < 150000 ? data.music : null;
+  const sureMusic = useRef<Music | null>(null);          // the last song Spotify confirmed (Permuta's guesses at the next song are set aside: lib/predict.ts confirmedOnly)
+  const rawMusic = useMemo(() => { const r = confirmedOnly(reported, sureMusic.current); sureMusic.current = r.last; return r.show; }, [reported]);
   const predicted = useMemo(() => {
     const p = predictMusic(rawMusic, now);
     if (!p) { shownPos.current = null; return null; }

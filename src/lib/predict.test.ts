@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { predictMusic, positionOf, blendPosition, pickLyrics, liveEvents, setOpt, failOpt, resolveOpt, overridesFor, applyHome, applyMusic, reportedFor, OPT_TTL_MS } from "./predict.ts";
+import { confirmedOnly, predictMusic, positionOf, blendPosition, pickLyrics, liveEvents, setOpt, failOpt, resolveOpt, overridesFor, applyHome, applyMusic, reportedFor, OPT_TTL_MS } from "./predict.ts";
 import type { Music } from "./types.ts";
 import type { Home } from "./ha.ts";
 
@@ -13,22 +13,29 @@ test("position keeps time with the clock while playing, and stands still when pa
 });
 test("before the end nothing changes (the very same object comes back)", () => { const m = song({ next }); assert.equal(predictMusic(m, T0 + 5000), m); });
 
-test("rollover with a known next song: it starts at 0 from the predicted end moment, with its art, palette and lyrics id", () => {
+test("the next song is never guessed: past the end the song holds there, even when the queue says what's next", () => {
   const m = song({ next }), end = T0 + 10_000;
-  const p = predictMusic(m, end + 2500)!;
-  assert.equal(p.predicted, true); assert.equal(p.trackId, "b"); assert.equal(p.track, "Song B"); assert.equal(p.art, "b.jpg"); assert.deepEqual(p.palette, ["#00ff00"]); assert.equal(p.lyricsId, "b");
-  assert.equal(p.duration, 180); assert.equal(p.playing, true); assert.equal(p.volume, 0.4); assert.equal(p.device, "Den");
-  assert.equal(positionOf(p, end + 2500), 2.5);                                      // counted from the end moment, not from "now"
-  assert.equal(predictMusic(m, end - 1)!.track, "Song A");                           // a hair before: still the old one
-  assert.equal(predictMusic(m, end)!.track, "Song B");
+  for (const t of [end, end + 2500, end + 60_000]) {
+    const p = predictMusic(m, t)!;
+    assert.equal(p.track, "Song A"); assert.equal(p.ended, true); assert.equal(p.playing, false); assert.equal(p.progress, 200);
+  }
+  assert.equal(predictMusic(m, end - 1)!.playing, true);                             // a hair before: still playing
 });
 test("rollover without a next song: hold at the end, paused look, never 3:37 / 3:37 for ever", () => {
   const p = predictMusic(song(), T0 + 60_000)!;
   assert.equal(p.ended, true); assert.equal(p.playing, false); assert.equal(p.progress, 200); assert.equal(positionOf(p, T0 + 120_000), 200); assert.equal(p.track, "Song A");
 });
-test("the next song can end too (nothing beyond it is known): hold at its end", () => {
-  const p = predictMusic(song({ next }), T0 + 10_000 + 181_000)!;
-  assert.equal(p.track, "Song B"); assert.equal(p.ended, true); assert.equal(p.playing, false); assert.equal(p.progress, 180);
+test("Permuta's guesses are set aside: the confirmed song stays until Spotify says what really plays", () => {
+  const a = song(), guess = song({ trackId: "b", track: "Song B", progress: 1, at: T0 + 11_000, predicted: true });
+  let r = confirmedOnly(a, null);
+  assert.equal(r.show, a); assert.equal(r.last, a);
+  r = confirmedOnly(guess, r.last);
+  assert.equal(r.show, a); assert.equal(r.last, a);                                   // still song A (held at its end by predictMusic)
+  const real = song({ trackId: "z", track: "Song Z", progress: 2, at: T0 + 13_000 }); // Spotify played something else
+  r = confirmedOnly(real, r.last);
+  assert.equal(r.show, real); assert.equal(r.last, real);
+  assert.equal(confirmedOnly(guess, null).show, guess);                               // nothing confirmed yet (the page just opened): the guess is all there is
+  assert.equal(confirmedOnly(null, a).show, null);
 });
 test("paused music and unknown lengths are never rolled over", () => {
   assert.equal(predictMusic(song({ playing: false, next }), T0 + 999_999)!.track, "Song A");
@@ -49,9 +56,9 @@ test("reconcile: a report for the same song keeps going with a gentle correction
   assert.equal(blendPosition(10, 11, 1), 11);                                           // already exact: just keeps time
 });
 test("reconcile: a report for a different song wins at once", () => {
-  const predicted = predictMusic(song({ next }), T0 + 15_000)!;                         // we think song B
-  const report = song({ trackId: "c", track: "Song C", progress: 3, at: T0 + 14_000 }); // the server says the user skipped to C
-  assert.equal(predicted.trackId, "b");
+  const held = predictMusic(song({ next }), T0 + 15_000)!;                              // song A, held at its end
+  const report = song({ trackId: "c", track: "Song C", progress: 3, at: T0 + 14_000 }); // the server says C is playing
+  assert.equal(held.trackId, "a");
   assert.equal(predictMusic(report, T0 + 15_000)!.trackId, "c");                        // prediction always starts from the latest report
 });
 test("lyrics follow the song being shown", () => {

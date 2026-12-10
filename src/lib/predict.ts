@@ -1,5 +1,7 @@
 // The prediction layer: the page must not wait for reports that have probably already happened in real life. Everything here is pure.
-//  - Music: when the extrapolated position passes the song's length, roll over to the next song (if the server told us what it is) or hold at the end.
+//  - Music: when the extrapolated position passes the song's length, hold at the end until a report says what is really playing. The next song is
+//    never guessed: Spotify's queue is often not what plays next (shuffle, autoplay, a queue changed elsewhere), and a guess showed a wrong song and then
+//    a second change to the right one. Permuta's own guesses ("predicted" reports) are set aside the same way (confirmedOnly).
 //    A later report reconciles: the same song keeps going with only a gentle position correction; a different song is switched to at once.
 //  - Controls: apply the user's action optimistically and immediately; the override is dropped when a report confirms it, when the request fails,
 //    or after ~6 s if the reports still disagree.
@@ -15,18 +17,21 @@ export type PredMusic = Music & { predicted?: boolean; ended?: boolean; lyricsId
 /** Where in the song we are: the last measurement, extended by the clock while playing. */
 export const positionOf = (m: Pick<Music, "playing" | "progress" | "at">, nowMs: number) => m.progress + (m.playing ? Math.max(0, nowMs - m.at) / 1000 : 0);
 
-/** The music to show now. A song that has run past its end is replaced by the next one (position counted from the predicted end moment), or held at its end. */
+/** The music to show now. A song that has run past its end is held at its end (never 3:37 / 3:37 counting on) until a report says what plays next. */
 export function predictMusic(m: Music | null, nowMs: number): PredMusic | null {
   if (!m) return null;
   if (!m.playing || !(m.duration > 0) || positionOf(m, nowMs) < m.duration) return m;
-  const endMoment = m.at + (m.duration - m.progress) * 1000;
-  const n: NextTrack | undefined = m.next;
-  if (n && n.track && (n.duration ?? 0) > 0) {
-    const nextPos = (nowMs - endMoment) / 1000;
-    const base: PredMusic = { playing: true, trackId: n.id, track: n.track, artist: n.artist ?? "", art: n.art, palette: n.palette, lyricsId: n.lyricsId, duration: n.duration!, progress: 0, at: endMoment, device: m.device, volume: m.volume, predicted: true, queue: (m.queue ?? []).filter((q) => q.id !== n.id), next: (m.queue ?? []).find((q) => q.id !== n.id) };
-    return nextPos >= n.duration! ? { ...base, playing: false, ended: true, progress: n.duration!, at: nowMs } : base;      // the next one is over too (nothing beyond it is known): hold at its end
-  }
-  return { ...m, playing: false, ended: true, predicted: true, progress: m.duration, at: nowMs };                           // nothing known after it: hold at the end instead of 3:37 / 3:37 for ever
+  return { ...m, playing: false, ended: true, predicted: true, progress: m.duration, at: nowMs };
+}
+
+/** Only songs Spotify has confirmed. A report Permuta marked as its guess (the queue's next song, sent the moment the last one should have ended) is set aside:
+ *  the last confirmed song stays (held at its end by predictMusic) until a real report arrives. With nothing confirmed yet (the page just opened) the guess
+ *  is shown as it is. `last` is the last confirmed report; keep the returned one for the next call. */
+export function confirmedOnly(raw: Music | null, last: Music | null): { show: Music | null; last: Music | null } {
+  if (!raw) return { show: null, last };
+  if (!raw.predicted) return { show: raw, last: raw };
+  if (last && last.trackId !== raw.trackId) return { show: last, last };
+  return { show: raw, last };
 }
 
 /** The position that's actually shown: it keeps time with the clock, and a correction (a new report) is folded in at most `rate` of real time (25 %); a big difference is a seek and jumps. */

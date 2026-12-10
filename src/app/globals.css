@@ -694,3 +694,4 @@ body { font-weight: 500; font-variant-numeric: normal; }
 /* the wipe line is soft: new text fades in just right of it, old text fades out over the same strip */
 .sc.music .mmeta.sweeping { margin-right: calc(-1 * var(--sweep-f, 48px)); padding-right: var(--sweep-f, 48px); -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); mask-image: linear-gradient(to right, transparent, #000 var(--sweep-f, 48px)); }
 .sweep-ghost { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--sweep-f, 48px)); mask-image: linear-gradient(to left, transparent, #000 var(--sweep-f, 48px)); }
+.sweep-ghost.hard { -webkit-mask-image: none; mask-image: none; }      /* TV sticks: a hard wipe edge (lowPower in nextsweep.tsx) */

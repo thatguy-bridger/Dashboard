@@ -17,6 +17,8 @@ export type Sweep = { heroSrc: string | null; ghost: string | null; flying: Stac
 const same = (a: StackCard[], b: StackCard[]) => a.length === b.length && a.every((c, i) => c.id === b[i].id && c.art === b[i].art && c.track === b[i].track);
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** A TV stick or other small chip (Fire TV and friends): the wipe gets a hard edge, since a moving soft mask is costly there. */
+export const lowPower = () => typeof navigator !== "undefined" && (/\bAFT|Silk|Android TV|BRAVIA|SMART-TV|Tizen|Web0S|CrKey/i.test(navigator.userAgent) || (navigator.hardwareConcurrency ?? 8) <= 4);
 const box = (r: DOMRect): Box => ({ x: r.left, y: r.top, w: r.width, h: r.height });
 const OFFSETS = [0, SWEEP.cross, 1];
 const EASES = [SWEEP.crossEase, SWEEP.landEase, "linear"];
@@ -48,8 +50,10 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
     }
     prev.current = { id, up, art };
     stale.current = p.art;
-    stop();
-    if (!enabled || !p.id || !snap.current || reduced()) {           // first song or less motion: just swap
+    const interrupted = running.current;                               // another change while one is still running (a fast skip): finish it and just swap,
+    stop();                                                            // rather than start a second sweep over the first
+    if (interrupted) meta?.classList.remove("sweeping");
+    if (interrupted || !enabled || !p.id || !snap.current || reduced()) {           // first song, less motion, or mid-change: just swap
       running.current = false;
       setSt((s) => ({ ...s, heroSrc: art && art !== p.art ? art : s.heroSrc, ghost: null, flying: null, up }));
       return;
@@ -76,7 +80,7 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
     const size = pr && pr.width ? pr.width : to.w * 0.3;
     const from: Box = pr && pr.width ? box(pr) : { x: window.innerWidth + 8, y: to.y + to.h / 2 - size / 2, w: size, h: size };
     const mr = meta.getBoundingClientRect();
-    const F = Math.round(to.w * 0.08);
+    const F = lowPower() ? 0 : Math.round(to.w * 0.08);
     const plan = sweepPlan(from, to, { left: mr.left, width: mr.width }, F);
     const W = mr.width, S = Math.max(W, plan.shift[0]);
     const len = SWEEP.length * ((window as unknown as { __sweepSlow?: number }).__sweepSlow || 1);      // __sweepSlow: slow motion for checking it in a preview
@@ -97,7 +101,8 @@ export function useSweep(m: PredMusic | null, art: string | null, bodyRef: React
     // a soft edge: the new text fades in over F px right of the line while the old one fades out over the same F px
     // (.sweeping also widens the box F px to the left without moving the text, so it can end a strip left of the text)
     meta.style.setProperty("--sweep-f", `${F}px`);
-    meta.classList.add("sweeping");
+    if (F > 0) meta.classList.add("sweeping");
+    ghost?.classList.toggle("hard", F === 0);
     if (ghost && ghostIn) {
       ghost.style.setProperty("--sweep-f", `${F}px`);
       Object.assign(ghost.style, { left: `${meta.offsetLeft}px`, top: `${meta.offsetTop}px`, width: `${S + F}px`, height: `${meta.offsetHeight}px` });
