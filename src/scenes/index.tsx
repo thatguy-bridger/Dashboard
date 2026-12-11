@@ -61,7 +61,7 @@ function MusicScene(p: SceneProps) {
           {!tv && m.next && <div className="small fit mnext">Next · {m.next.track}{m.next.artist ? ` · ${m.next.artist}` : ""}</div>}
         </div>
         {tv && <SweepGhost s={sweep} />}
-        <VolumePill m={m} control={p.control} />
+        {!tv && <VolumePill m={m} control={p.control} />}{/* the TV isn't touched: no volume bar there */}
       </div>
       {tv && <SweepLayer s={sweep} />}
     </div>

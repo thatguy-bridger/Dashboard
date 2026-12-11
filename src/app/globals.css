@@ -672,7 +672,6 @@ body { font-weight: 500; font-variant-numeric: normal; }
 /* the TV isn't touched (the controller is): small controls, a thin volume bar, more room for the words */
 .sc.music.tv .mbody { gap: calc(2 * var(--u)); }
 .sc.music.tv .mrow { --u: calc(max(1vmin, 5.4px) * .62); justify-content: flex-start; opacity: .8; }
-.sc.music.tv .vol { width: calc(2.2 * var(--u)); }
 /* the up-next column: the next song's cover in front with its name on it, the next few tucked behind and below (places: src/lib/stack.ts upPlace) */
 .upstack { position: absolute; right: calc(1.2 * var(--u));      /* absolute in the music screen, not fixed: a fading layer counts as the frame for "fixed" in new browsers but not on the Fire TV, which put the column 54 px further right there */
    top: 50%; width: var(--peek); transform: translateY(-50%); z-index: 30; pointer-events: none; animation: peekIn 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
