@@ -21,6 +21,7 @@ test("the next song is in front and full size; the rest get smaller and sit behi
     assert.ok(b.y + b.scale > a.y + a.scale, `slot ${i} shows below the one in front`);
     assert.ok(b.y > a.y, `slot ${i} starts lower`);
     assert.ok(Math.abs(b.x + b.scale / 2 - 0.5) < 1e-9, `slot ${i} is centred under the front card`);
+    assert.equal(b.opacity, 1, `slot ${i} is solid, not see-through`);
   }
 });
 

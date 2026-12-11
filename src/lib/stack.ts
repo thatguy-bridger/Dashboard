@@ -34,7 +34,7 @@ export function upPlace(slot: number): UpPlace {
   for (let k = 1; k <= Math.min(i, UP.shown - 1); k++) bottom += (UP.shrink[k] ?? 0.5) * UP.strip;
   const scale = i === 0 ? 1 : (UP.shrink[Math.min(i, UP.shown - 1)] ?? 0.5);
   const y = i === 0 ? 0 : bottom - scale;                     // its bottom edge sits a strip below the card in front's
-  const opacity = i >= UP.shown ? 0 : i === 0 ? 1 : Math.max(0.45, 1 - i * 0.1);
+  const opacity = i >= UP.shown ? 0 : 1;                       // every cover shown is solid; they just overlap
   return { x: (1 - scale) / 2, y, scale, opacity, z: 50 - i };
 }
 
