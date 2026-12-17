@@ -261,7 +261,13 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
       <div className="rm-side">
         <div className="cap">Room sound</div>
         <div className="small rm-hint">{ready ? "Drag the pin to where you are" : "Play music to balance"}</div>
-        {room.spots.length > 0 && <div className="rm-spots">{room.spots.map((s) => <button key={s.name} className="chip ghost" disabled={!ready} onClick={() => { setPin({ x: s.x, y: s.y }); send(s.x, s.y, true); }}>{s.name}</button>)}</div>}
+        {room.spots.length > 0 && <div className="rm-spots">{room.spots.map((s) => {
+          const num = s.name.match(/\d+/)?.[0] ?? "", words = s.name.replace(/\d+/g, "").trim().split(/\s+/), kind = /chair/i.test(s.name) ? "chair" : /bed/i.test(s.name) ? "bed" : "spot";
+          return <button key={s.name} className="rm-spot" disabled={!ready} title={s.name} onClick={() => { setPin({ x: s.x, y: s.y }); send(s.x, s.y, true); }}>
+            <span className="rm-spot-i">{kind === "chair" ? <Chair n={num} /> : kind === "bed" ? <Bed /> : <Icon name="pin" />}</span>
+            <span className="rm-spot-t">{words[words.length - 1] || s.name}</span>
+          </button>;
+        })}</div>}
       </div>
       <div ref={box} className={`rm-box ${ready ? "" : "off"}`}
         onPointerDown={(e) => { if (!ready) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} dragging.current = true; const p = at(e); setPin(p); send(p.x, p.y, false); }}
@@ -284,6 +290,16 @@ function Chair({ n }: { n: string }) {
       <path d="M5 13h14v2.5H5z" fill="currentColor" />
       <path d="M6.5 15.5v6M17.5 15.5v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       {n && <text x="11.5" y="10.6" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--bg, #15151a)" style={{ fontFamily: "var(--font-num)" }}>{n}</text>}
+    </svg>
+  );
+}
+
+function Bed() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden>
+      <path d="M3 5v15M21 12v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <rect x="3" y="12" width="18" height="4" rx="1" fill="currentColor" />
+      <rect x="5" y="8.5" width="5" height="3" rx="1.2" fill="currentColor" opacity=".8" />
     </svg>
   );
 }
