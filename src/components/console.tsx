@@ -79,17 +79,19 @@ function NextUp({ r, habits, now, devices, musicPlaying, act, control }: { r: Ro
   const pct = Math.round(shown.p * 100);
   return (
     <div className={`card nextup ${shown.later ? "later" : ""} ${done === k ? "done" : ""}`}>
-      <div className="nu-top">
-        <span className="nu-icon"><Icon name={shown.icon} /></span>
-        <div className="nu-head"><div className="cap">{shown.later ? `Later · ${fmtTime(shown.at)}` : "Next up"}</div><div className="nu-title fit">{shown.title}</div></div>
-        <span className="nu-when">{when}</span>
-      </div>
-      <div className="nu-steps">{words.map((w) => <span key={w} className="nu-step">{w}</span>)}</div>
-      <div className="nu-foot">
+      <div className="nu-main">
+        <div className="nu-top">
+          <span className="nu-icon"><Icon name={shown.icon} /></span>
+          <div className="nu-head"><div className="cap">{shown.later ? `Later · ${fmtTime(shown.at)}` : "Next up"}</div><div className="nu-title fit">{shown.title}</div></div>
+        </div>
+        <div className="nu-steps">{words.map((w) => <span key={w} className="nu-step">{w}</span>)}</div>
         <div className="nu-why"><span className="nu-meter" aria-hidden><i style={{ width: `${pct}%` }} /></span><span>{shown.days} of the last {shown.of} days · around {fmtTime(shown.at)}</span></div>
-        <button className="chip ghost" onClick={() => hide(k)}>Not now</button>
-        <button className="chip on nu-go" onClick={run}>{done === k ? <><Icon name="check" /> Done</> : "Do it"}</button>
       </div>
+      <div className="nu-side">
+        <span className="nu-when">{when}</span>
+        <button className="chip ghost" onClick={() => hide(k)}>Not now</button>
+      </div>
+      <button className="nu-go" onClick={run}>{done === k ? <><Icon name="check" /><span>Done</span></> : <><Icon name="check" /><span>Do it</span></>}</button>
     </div>
   );
 }
