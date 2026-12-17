@@ -814,3 +814,4 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .rm-spot:active { background: rgba(255,255,255,.08); } .rm-spot:disabled { opacity: .45; cursor: default; }
 .rm-spot-i { font-size: calc(3.2 * var(--u)); line-height: 0; display: grid; place-items: center; width: calc(5 * var(--u)); height: calc(5 * var(--u)); border-radius: 50%; background: rgba(255,255,255,.07); }
 .rm-spot-t { font-size: calc(1.3 * var(--u)); color: var(--fg3); white-space: nowrap; }
+.board .groove { --tint: var(--accent); --tint2: var(--accent); }

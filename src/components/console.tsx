@@ -54,8 +54,8 @@ export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; a
         {room && <RoomMap room={room} speakers={speakers} act={act} />}
       </div>
       <div className="ccol">
-        <LightsBoard lights={lights} rooms={p.roomNames} act={act} onRoom={p.onRoom} onAll={p.onAll} />
         <Quick home={p.home} act={act} control={p.control} playing={!!p.music?.playing} />
+        <LightsBoard lights={lights} fans={devices.filter((d) => d.kind === "fan")} rooms={p.roomNames} act={act} onRoom={p.onRoom} onAll={p.onAll} />
       </div>
     </section>
   );
@@ -69,7 +69,7 @@ function NextUp({ r, habits, now, devices, musicPlaying, act, control }: { r: Ro
   const shown = r && !skip.includes(skipKey(r)) && !skip.includes(`done:${skipKey(r)}`) ? r : null;
   if (!shown) {
     const words = habits === undefined ? "Reading your routine…" : habits === null ? "Home Assistant's history isn't answering right now." : r ? (skip.includes(`done:${skipKey(r)}`) ? `${r.title} is done. Nothing else usual for the next few hours.` : "Skipped. Nothing else usual for the next few hours.") : "Nothing usual for the next few hours.";
-    return <div className="card nextup quiet"><div className="cap">Next up</div><div className="small">{words}</div></div>;
+    void words; return null;   // nothing due: the card steps aside instead of saying so
   }
   const k = skipKey(shown), words = stepWords(shown, devices), when = whenWords(shown.at, now);
   const run = () => {
@@ -137,7 +137,7 @@ function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act; grouped?: boo
 }
 
 /** A volume fader: drag sideways to change it (relative to where it was, so a tap never jumps it loud); arrow keys step 2%. */
-function Groove({ label, icon, value, onChange, master }: { label: string; icon: "speaker"; value: number; onChange: (v: number, final: boolean) => void; master?: boolean }) {
+function Groove({ label, icon, value, onChange, master }: { label: string; icon: "speaker" | "fan"; value: number; onChange: (v: number, final: boolean) => void; master?: boolean }) {
   const ref = useRef<HTMLDivElement>(null), from = useRef<{ x: number; v: number } | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const v = drag ?? value;
@@ -162,7 +162,7 @@ function Groove({ label, icon, value, onChange, master }: { label: string; icon:
 }
 
 // ---------- the rooms, as bars of their own light ----------
-function LightsBoard({ lights, rooms, act, onRoom, onAll }: { lights: Device[]; rooms: string[]; act: Act; onRoom: (room: string, a: Rect) => void; onAll: Hold }) {
+function LightsBoard({ lights, fans, rooms, act, onRoom, onAll }: { lights: Device[]; fans: Device[]; rooms: string[]; act: Act; onRoom: (room: string, a: Rect) => void; onAll: Hold }) {
   const mood = moodNow(lights);
   const withLights = rooms.filter((r) => lights.some((l) => l.room === r));
   const bulbs = lights.filter((l) => l.kind === "light"), plugs = lights.filter((l) => l.kind === "plug");
@@ -180,6 +180,17 @@ function LightsBoard({ lights, rooms, act, onRoom, onAll }: { lights: Device[]; 
           </button>
         ))}
       </div>
+      {fans.length > 0 && <>
+        <div className="cap board-sub">Fan</div>
+        {fans.map((f) => {
+          const steps = f.speedCount && f.speedCount > 1 ? f.speedCount : 0;
+          const set = (v: number, fin: boolean) => act({ op: "fan", id: f.id, pct: Math.round((steps ? Math.round(v * steps) / steps : v) * 100) }, fin);
+          return <div key={f.id} className="gstack">
+            <Groove label={f.name} icon="fan" value={f.on ? f.percentage ?? 1 : 0} onChange={set} />
+            <button className={`gopen ${f.on ? "on" : ""}`} onClick={() => act({ op: "toggle", id: f.id, on: !f.on })}>{f.on ? "On" : "Off"}</button>
+          </div>;
+        })}
+      </>}
       {plugs.length > 0 && <>
         <div className="cap board-sub">Plugs</div>
         <div className="plugs">{plugs.map((d) => <button key={d.id} className={`plug ${d.on ? "on" : ""}`} onClick={() => act({ op: "toggle", id: d.id, on: !d.on })}><Icon name="bolt" /><span className="pname">{d.name}</span><span className="small">{d.on ? "On" : "Off"}</span></button>)}</div>
