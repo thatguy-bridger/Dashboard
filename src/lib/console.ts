@@ -102,3 +102,51 @@ export function moodNow(lights: Device[]): string | null {
   for (const m of MOODS) if (m.pct && Math.abs(b * 100 - m.pct) <= 8 && (k == null || Math.abs(k - m.k) <= 400)) return m.id;
   return null;
 }
+
+
+const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The speakers to show: the ones picked for Home (the group first), then each speaker in the group, once each.
+ *  Home Assistant can list one speaker twice (a soundbar as both Cast and its own integration, "Bedroom" and "Bedroom 2"):
+ *  same name, one row, the one that answers with a volume. */
+export function speakerList(all: Device[], picked: Device[], members: string[]): Device[] {
+  const media = all.filter((d) => d.kind === "media");
+  const pick = (name: string): Device | undefined => {
+    const same = media.filter((d) => norm(d.name) === norm(name) || norm(d.name) === norm(name) + "2");
+    return same.sort((a, b) => Number(b.volume != null) - Number(a.volume != null) || a.id.length - b.id.length)[0];
+  };
+  const out: Device[] = [], seen = new Set<string>();
+  const add = (d?: Device) => { if (!d) return; const k = norm(d.name).replace(/2$/, ""); if (seen.has(k) || seen.has(d.id)) return; seen.add(k); seen.add(d.id); out.push(d); };
+  for (const d of picked) add(d.kind === "media" ? pick(d.name) ?? d : undefined);
+  for (const m of members) add(pick(m));
+  return out;
+}
+
+export type RoomSound = { w: number; d: number; cols: number; rows: number; speakers: string[]; cap?: number;
+  at: { name: string; x: number; y: number }[]; markers: { name: string; kind: string; x: number; y: number }[];
+  spots: { name: string; x: number; y: number }[]; pin: { x: number; y: number }; grid: { master: number; cells: number[][] }[] };
+
+export function parseRoom(v: unknown): RoomSound | null {
+  const r = v as RoomSound | null;
+  if (!r || typeof r.w !== "number" || typeof r.d !== "number" || !Array.isArray(r.speakers) || !Array.isArray(r.grid) || !r.grid.length) return null;
+  if (r.grid.some((g) => !Array.isArray(g.cells) || g.cells.length !== r.cols * r.rows)) return null;
+  return { ...r, at: r.at ?? [], markers: r.markers ?? [], spots: r.spots ?? [] };
+}
+
+/** The balanced level of each room speaker with the pin at (x, y) metres and this master (the average level):
+ *  the nearest grid cell, between the two masters Permuta worked it out for. */
+export function roomLevels(r: RoomSound, x: number, y: number, master: number): Record<string, number> {
+  const i = Math.min(r.cols - 1, Math.max(0, Math.floor((x / r.w) * r.cols))), j = Math.min(r.rows - 1, Math.max(0, Math.floor((y / r.d) * r.rows)));
+  const c = j * r.cols + i, g = [...r.grid].sort((a, b) => a.master - b.master);
+  const m = Math.max(0, Math.min(r.cap ?? 0.7, master));
+  let lo = g[0], hi = g[g.length - 1];
+  for (let k = 0; k < g.length - 1; k++) if (m >= g[k].master && m <= g[k + 1].master) { lo = g[k]; hi = g[k + 1]; }
+  const t = hi.master === lo.master ? 0 : (m - lo.master) / (hi.master - lo.master);
+  const out: Record<string, number> = {};
+  r.speakers.forEach((n, s) => {
+    const a = lo.cells[c][s], b = hi.cells[c][s];
+    let v = a + (b - a) * t;
+    if (m < g[0].master) v = a * (m / g[0].master); else if (m > g[g.length - 1].master) v = b * (m / g[g.length - 1].master);
+    out[n] = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+  });
+  return out;
+}

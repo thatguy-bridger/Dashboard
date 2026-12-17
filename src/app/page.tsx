@@ -248,7 +248,7 @@ export default function Page() {
   // ----- what's on screen: a scene (focus) or a calm page, or something pinned from the rail -----
   const pinned = pin && pin.until > now ? pin.key : null;
   const computedKey = calm ? `page:${(MOCK && mockOpts.page) || rot.id}` : `scene:${scene}`;
-  const viewKey = forced.kind === "control" ? "page:home" : forced.kind === "scene" ? `scene:${forced.scene}` : forced.kind === "calm" ? `page:${(MOCK && mockOpts.page) || rot.id}` : pinned ?? computedKey;       // a pinned view on this screen beats auto
+  const viewKey = forced.kind === "control" ? (pinned === "scene:music" && music ? pinned : "page:home") : forced.kind === "scene" ? `scene:${forced.scene}` : forced.kind === "calm" ? `page:${(MOCK && mockOpts.page) || rot.id}` : pinned ?? computedKey;       // a pinned view on this screen beats auto
   playingRef.current = !!music?.playing;
   // This screen's room (open the page once as /?room=Bedroom and it remembers); without one, any light on in the house counts.
   const roomRef = useRef("");
@@ -348,7 +348,7 @@ export default function Page() {
   const nightNow = inWindow(new Date(now).getHours(), resolveConfig(sceneCfg).nightStart, resolveConfig(sceneCfg).nightEnd);
 
   const ctx: SourceCtx = { ...baseCtx, scene: shownScene };
-  const props = { now, data: data && !widgets.includes("weather") ? { ...data, weather: null } : data, theme, away, events: viewEvents, music, art, lyric, slots, ctx, control, home: homeView, call: callOpt, reloadHome: loadHome, hideRooms: cfg?.hideRooms ?? [], controller: controlMode };
+  const props = { now, data: data && !widgets.includes("weather") ? { ...data, weather: null } : data, theme, away, events: viewEvents, music, art, lyric, slots, ctx, control, home: homeView, call: callOpt, reloadHome: loadHome, hideRooms: cfg?.hideRooms ?? [], controller: controlMode, go: (id: "music" | "home") => pick(id) };
   const backdropOn = shownScene === "music" && !showingPage && !!art;
   const railHidden = true;                                           // no sidebar: each screen shows what it needs when it needs it (settings: the hidden corner tap)
   const quiet = scene === "night" || scene === "offline" || controlMode;
@@ -361,7 +361,7 @@ export default function Page() {
   const activities = buildActivities({ ...ctx, music }, { takeover, musicLights: !!homeView?.musicLights, lightsOn: homeView ? homeView.devices.filter((d) => (d.kind === "light" || d.kind === "plug") && d.on).length : 0 });
   const sel = selectIsland({ currentPage, activities, now, previous: islandMem.current, pin: islandPin });
   islandMem.current = sel.memory;
-  const islandNode = <Island lyric={(showingPage || shownScene !== "music") && lyric && lyric.index >= 0 && !lyric.instrumental ? lyric.current : undefined} sel={sel} now={now} music={music} events={viewEvents} accent={theme.accent} control={control} act={(b) => { post(callOpt, b); }}
+  const islandNode = <Island lyric={undefined /* the pill's line drifted out of time with the song; the Music page keeps its own lyrics */} sel={sel} now={now} music={music} events={viewEvents} accent={theme.accent} control={control} act={(b) => { post(callOpt, b); }}
     onPin={(id) => setIslandPin({ id, until: Date.now() + offset + 10000 })} onGo={(page) => pick(page === "weather" || page === "any" ? "today" : (page as RailId))} />;
   const wInfo = welcome?.kind === "welcome" ? welcomeInfo({ now, events: viewEvents, weather: data?.weather ?? null, unread: parseMail(data?.extra?.mail)?.unread ?? 0 }) : null;
   const noSlots = { pills: [], strip: [], badges: {}, peek: null, takeover: null };

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Device } from "@/lib/ha";
 import { suggest, type Habits, type Routine } from "@/lib/habits";
-import { currentOf, glowOf, masterOf, MOODS, moodColor, moodNow, moodOps, planOf, spread, stepWords, whenWords } from "@/lib/console";
+import { currentOf, glowOf, masterOf, MOODS, moodColor, moodNow, moodOps, parseRoom, planOf, roomLevels, speakerList, spread, stepWords, whenWords, type RoomSound } from "@/lib/console";
 import { mockHabits } from "@/lib/mock";
 import { dragValue } from "@/lib/tile";
 import { rgbVar } from "@/lib/color";
@@ -40,18 +40,20 @@ const skipKey = (r: Routine) => `${r.title}@${Math.round(r.at / 600e3)}`;
 
 export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; act: Act; roomNames: string[]; onRoom: (room: string, a: Rect) => void; onAll: Hold }) {
   const { devices, lights, act } = p;
-  const speakers = devices.filter((d) => d.kind === "media");
+  const room = useMemo(() => parseRoom(p.ctx?.extra?.roomsound), [p.ctx?.extra?.roomsound]);
+  const speakers = useMemo(() => speakerList(p.home?.devices ?? devices, devices.filter((d) => d.kind === "media"), room?.speakers ?? []), [p.home?.devices, devices, room]);
   const habits = useHabits(p.call, speakers.map((s) => s.id).sort(), p.now);
   const minute = Math.floor(p.now / 60e3);
   const cur = useMemo(() => currentOf(devices), [devices]);
   const routine = useMemo(() => suggest(habits, minute * 60e3, cur), [habits, minute, cur]);
   return (
     <section className="console">
-      <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
       <div className="ccol">
-        <MusicDeck {...p} speakers={speakers} />
+        <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
+        <MusicDeck {...p} speakers={speakers} grouped={!!room?.speakers.length} />
       </div>
       <div className="ccol">
+        {room && <RoomMap room={room} speakers={speakers} act={act} />}
         <LightsBoard lights={lights} rooms={p.roomNames} act={act} onRoom={p.onRoom} onAll={p.onAll} />
         <Quick home={p.home} act={act} />
       </div>
@@ -93,7 +95,7 @@ function NextUp({ r, habits, now, devices, musicPlaying, act, control }: { r: Ro
 }
 
 // ---------- the music, and every speaker's volume ----------
-function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act }) {
+function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act; grouped?: boolean }) {
   const m = p.music, live = p.speakers.filter((s) => s.on);
   const levels = live.map((s) => s.volume ?? 0);
   const [pal0, pal1] = m?.palette ?? [];
@@ -107,7 +109,7 @@ function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act }) {
           <ArtTile src={p.art} className="deck-art" />
           <div className="deck-meta">
             <div className="cap fit">{m.playing ? "Playing" : "Paused"}{m.device ? ` · ${m.device}` : ""}</div>
-            <div className="deck-title fit">{m.track}</div>
+            <button className="deck-title fit linkish" onClick={() => p.go?.("music")} aria-label="Open the Music page">{m.track}</button>
             <div className="small fit">{m.artist}</div>
           </div>
           <Transport m={m} control={p.control} />
@@ -116,9 +118,9 @@ function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act }) {
         <div className="deck-now empty"><span className="deck-disc"><Icon name="disc" /></span><div className="deck-meta"><div className="cap">Music</div><div className="deck-title">Nothing playing</div></div><PlayEntry data={p.data} control={p.control} /></div>
       )}
       <div className="mixer">
-        {live.length > 1 && <Groove label="All speakers" icon="speaker" value={masterOf(levels)} onChange={setAll} master />}
-        {p.speakers.map((s) => s.on
-          ? <Groove key={s.id} label={s.name} icon="speaker" value={s.volume ?? 0} onChange={(v, f) => p.act({ op: "volume", id: s.id, level: Math.round(v * 100) / 100 }, f)} />
+        {live.length > 1 && !p.grouped && <Groove label="All speakers" icon="speaker" value={masterOf(levels)} onChange={setAll} master />}
+        {p.speakers.map((s, i) => s.on
+          ? <Groove key={s.id} label={s.name} icon="speaker" master={p.grouped && i === 0} value={s.volume ?? 0} onChange={(v, f) => p.act({ op: "volume", id: s.id, level: Math.round(v * 100) / 100 }, f)} />
           : <div key={s.id} className="groove off"><div className="gtrack"><span className="glabel"><Icon name="speaker" />{s.name}</span><span className="gval">Off</span></div></div>)}
         {!p.speakers.length && <div className="small">No speakers chosen for Home. Pick them in Permuta → Home → Speakers.</div>}
       </div>
@@ -213,6 +215,41 @@ function Quick({ home, act }: { home: SceneProps["home"]; act: Act }) {
       <button className="qbtn" onClick={() => act({ op: "scene", name: "night" })}><Icon name="moon" /><span>Night</span></button>
       <button className={`qbtn ${away ? "on" : ""}`} onClick={() => act({ op: "scene", name: away ? "returning" : "leaving" })}><Icon name={away ? "home" : "walk"} /><span>{away ? "I'm back" : "I'm leaving"}</span></button>
       <button className={`qbtn ${home.musicLights ? "on" : ""}`} onClick={() => act({ op: "musicLights", on: !home.musicLights })}><Icon name="note" /><span>Music lights</span></button>
+    </div>
+  );
+}
+
+
+// ---------- the room sound map: drag the pin to where you are, and the speakers even out around it ----------
+function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[]; act: Act }) {
+  const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const ent = useMemo(() => new Map(room.speakers.map((n) => [n, speakers.find((d) => norm(d.name) === norm(n) || norm(d.name) === norm(n) + "2")])), [room, speakers]);
+  const live = [...ent.values()].filter((d): d is Device => !!d && d.on);
+  const master = live.length ? live.reduce((a, d) => a + (d.volume ?? 0), 0) / live.length : 0;
+  const [pin, setPin] = useState(room.pin);
+  useEffect(() => { setPin(room.pin); }, [room.pin.x, room.pin.y]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const box = useRef<HTMLDivElement>(null), dragging = useRef(false), last = useRef(0);
+  const send = (x: number, y: number, final: boolean) => {
+    const t = Date.now(); if (!final && t - last.current < 250) return; last.current = t;
+    const lv = roomLevels(room, x, y, master);
+    for (const [n, v] of Object.entries(lv)) { const d = ent.get(n); if (d?.on) act({ op: "volume", id: d.id, level: v }, final); }
+  };
+  const at = (e: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); return { x: Math.max(0, Math.min(room.w, ((e.clientX - r.left) / r.width) * room.w)), y: Math.max(0, Math.min(room.d, ((e.clientY - r.top) / r.height) * room.d)) }; };
+  const pct = (x: number, y: number) => ({ left: `${(x / room.w) * 100}%`, top: `${(y / room.d) * 100}%` });
+  const ready = live.length > 0;
+  return (
+    <div className="card roommap">
+      <div className="board-h"><div className="cap">Room sound</div><span style={{ flex: 1 }} /><span className="small">{ready ? "Drag the pin to where you are" : "Play music to balance"}</span></div>
+      <div ref={box} className={`rm-box ${ready ? "" : "off"}`} style={{ aspectRatio: `${room.w} / ${room.d}`, ["--ar" as string]: String(room.w / room.d) }}
+        onPointerDown={(e) => { if (!ready) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} dragging.current = true; const p = at(e); setPin(p); send(p.x, p.y, false); }}
+        onPointerMove={(e) => { if (!dragging.current) return; const p = at(e); setPin(p); send(p.x, p.y, false); }}
+        onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; const p = at(e); setPin(p); send(p.x, p.y, true); }}
+        onPointerCancel={() => { dragging.current = false; }}>
+        {room.markers.map((m) => <span key={m.name} className={`rm-mark k-${m.kind}`} style={pct(m.x, m.y)}>{m.name}</span>)}
+        {room.at.filter((s) => ent.get(s.name)).map((s) => <span key={s.name} className={`rm-spk ${ent.get(s.name)?.on ? "on" : ""}`} style={pct(s.x, s.y)} title={s.name}><Icon name="speaker" /></span>)}
+        <span className="rm-pin" style={pct(pin.x, pin.y)} />
+      </div>
+      {room.spots.length > 0 && <div className="rm-spots">{room.spots.map((s) => <button key={s.name} className="chip ghost" disabled={!ready} onClick={() => { setPin({ x: s.x, y: s.y }); send(s.x, s.y, true); }}>{s.name}</button>)}</div>}
     </div>
   );
 }

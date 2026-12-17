@@ -39,3 +39,18 @@ test("console: moods set brightness and warmth; Off leaves LED strips; the curre
 test("console: current state for the habits engine (speakers count as on only when playing)", () => {
   assert.deepEqual(currentOf(devs.slice(2)), { "light.led": { on: true }, "media_player.audio": { on: true, level: 0.4 }, "media_player.mini": { on: true, level: 0.2 } });
 });
+
+test("speakers: the group first, then its speakers once each (no second Bedroom)", async () => {
+  const { speakerList } = await import("./console.ts");
+  const m = (id: string, name: string, volume?: number) => ({ id, name, kind: "media" as const, room: "Speakers", on: true, dimmable: false, volume });
+  const all = [m("media_player.bridger_s_speakers", "Bridger's Speakers", 0.3), m("media_player.bedroom_2", "Bedroom"), m("media_player.bedroom", "Bedroom", 0.2), m("media_player.nest_audio_1", "Nest Audio 1", 0.3), m("media_player.nest_mini", "Nest Mini", 0.4)];
+  const out = speakerList(all, [all[0]], ["Nest Audio 1", "Nest Mini", "Bedroom", "Nest Audio 2"]);
+  assert.deepEqual(out.map((d) => d.id), ["media_player.bridger_s_speakers", "media_player.nest_audio_1", "media_player.nest_mini", "media_player.bedroom"]);
+});
+
+test("room levels: nearest cell, between the masters", async () => {
+  const { roomLevels } = await import("./console.ts");
+  const r = { w: 2, d: 1, cols: 2, rows: 1, speakers: ["A", "B"], at: [], markers: [], spots: [], pin: { x: 0, y: 0 }, grid: [{ master: 0.2, cells: [[0.1, 0.3], [0.3, 0.1]] }, { master: 0.4, cells: [[0.2, 0.6], [0.6, 0.2]] }] };
+  assert.deepEqual(roomLevels(r, 0.2, 0.5, 0.3), { A: 0.15, B: 0.45 });
+  assert.deepEqual(roomLevels(r, 1.8, 0.5, 0.2), { A: 0.3, B: 0.1 });
+});

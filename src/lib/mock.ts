@@ -52,6 +52,12 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
     : {};
   extra.playlists = { items: ["Drive", "Chill", "Youth playlist", "feeling whitney", "unz unz", "CHIP AND DIP", "Nathan's play list"].map((n, i) => ({ id: `p${i}`, uri: `spotify:playlist:p${i}`, name: n, count: 20 + i * 7 })) };
   extra.speakers = { items: [{ name: "Bridger's Speakers" }] };
+  { const cols = 12, rows = 9, at = [{ name: "Nest Audio 1", x: 0.22, y: 3.08 }, { name: "Nest Mini", x: 3.55, y: 3.22 }, { name: "Bedroom", x: 2.14, y: 0.24 }];
+    const cells = (m: number) => Array.from({ length: cols * rows }, (_, k) => { const x = ((k % cols) + 0.5) / cols * 4.63, y = (Math.floor(k / cols) + 0.5) / rows * 3.34;
+      const ds = at.map((a) => Math.hypot(a.x - x, a.y - y) + 0.5), mean = ds.reduce((p, q) => p + q, 0) / ds.length; return ds.map((d) => Math.round(Math.min(0.7, m * d / mean) * 1000) / 1000); });
+    extra.roomsound = { w: 4.63, d: 3.34, cols, rows, cap: 0.7, speakers: at.map((a) => a.name), at, pin: { x: 3.43, y: 2.98 },
+      markers: [{ name: "Bed", kind: "bed", x: 2.14, y: 0.5 }, { name: "Desk", kind: "desk", x: 3.33, y: 3.19 }, { name: "Chair 1", kind: "chair", x: 4.44, y: 1.54 }],
+      spots: [{ name: "Bed", x: 1.98, y: 0.15 }, { name: "Desk", x: 3.43, y: 2.98 }, { name: "Open floor", x: 0.44, y: 2.89 }], grid: [0.15, 0.3, 0.5].map((m) => ({ master: m, cells: cells(m) })) }; }
   const lyricsNext = withLyrics ? { id: "mock2", lines: [[2, "Another song begins to play"], [8, "Soft light on the water"], [14, "Carry me home"]] as [number, string][] } : null;
   const lights = { on: s !== "idle" && s !== "paused" && s !== "bare", lights: [{ id: "light.bar1", name: "Light bar 1", mode: "art", color: "#e8943a" }, { id: "light.bar2", name: "Light bar 2", mode: "art", color: "#5b6fb5" }, { id: "light.lamp", name: "Desk lamp", mode: "white", color: "#fff1d6" }, { id: "light.x", name: "Hall", mode: "leave", color: "#ffffff" }] };
   const info = s === "takeover" ? [{ id: "garage", zone: "takeover", title: "Garage door has been open for 20 minutes", detail: "Tap to close it from Permuta", icon: "alert", priority: 90 }] : [];
@@ -78,6 +84,9 @@ export function mockHome(bare = false): Home {
     L("kit_a", "Counter", "Kitchen", true, 1), L("kit_b", "Pendants", "Kitchen", false, 0.7),
     { id: "fan.bed", name: "Bedroom fan", kind: "fan", room: "Bedroom", on: true, dimmable: false, percentage: 0.66, speedCount: 3, oscillating: true, direction: "forward", presets: ["sleep"] },
     { id: "media_player.speakers", name: "Bridger's Speakers", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.4, title: "NEW DROP", artist: "Don Toliver" },
+    { id: "media_player.nest_audio_1", name: "Nest Audio 1", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.35 },
+    { id: "media_player.bedroom", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.3 },
+    { id: "media_player.bedroom_2", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: false },
     { id: "media_player.mini", name: "Nest Mini", kind: "media", room: "Speakers", on: false, dimmable: false, playing: false, volume: 0.2 },
   ] as Home["devices"];
   return { configured: true, reachable: true, devices: bare ? devices.map((d) => ({ ...d, on: false })) : devices, away: false, musicLights: !bare, rooms: ["Bedroom", "Kitchen", "Living room"] };

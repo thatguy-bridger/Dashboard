@@ -21,6 +21,7 @@ export type SceneProps = {
   lyric: LyricView | null;      // live lyrics for the playing song, or null
   slots: Slots;                 // what the zones carry right now (pills, strip, badges, peek, takeover)
   ctx: SourceCtx;               // the info-source context (extra state rows etc.)
+  go?: (id: "music" | "home") => void;   // open a page for a while (back to the usual one after a minute of no use)
   home: Home | null;            // Home Assistant state with the pending (optimistic) changes applied
   call: Call;                   // the optimistic request helper for /api/act
   reloadHome: () => void;
