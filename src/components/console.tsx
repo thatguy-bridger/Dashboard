@@ -47,8 +47,8 @@ export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; a
   const routine = useMemo(() => suggest(habits, minute * 60e3, cur), [habits, minute, cur]);
   return (
     <section className="console">
+      <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
       <div className="ccol">
-        <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
         <MusicDeck {...p} speakers={speakers} />
       </div>
       <div className="ccol">
@@ -158,7 +158,7 @@ function LightsBoard({ lights, rooms, act, onRoom, onAll }: { lights: Device[]; 
   return (
     <div className="card board">
       <div className="board-h"><div className="cap">Lights</div><span style={{ flex: 1 }} /><button className="chip ghost" onClick={(e) => onAll(rectOf(e.currentTarget))}>All lights</button></div>
-      <div className="bars">{withLights.map((room) => <RoomBar key={room} room={room} lights={lights.filter((l) => l.room === room)} act={act} onHold={(a) => onRoom(room, a)} />)}</div>
+      {withLights.length > 1 && <div className="bars">{withLights.map((room) => <RoomBar key={room} room={room} lights={lights.filter((l) => l.room === room)} act={act} onHold={(a) => onRoom(room, a)} />)}</div>}
       <div className="moods">
         {MOODS.map((m) => (
           <button key={m.id} className={`mood ${mood === m.id ? "on" : ""}`} onClick={() => moodOps(m.id, lights).forEach((b) => act(b))} style={{ ["--mc" as string]: moodColor(m.k), ["--mo" as string]: String(0.25 + m.pct / 133) }}>
