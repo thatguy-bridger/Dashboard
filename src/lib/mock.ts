@@ -82,6 +82,8 @@ export function mockHome(bare = false): Home {
     L("bed_lamp", "Bedside lamp", "Bedroom", true, 0.6, { kelvinRange: [2200, 6500] as [number, number], kelvin: 3000 }), L("bed_bar", "Light bar", "Bedroom", true, 0.9, { supportsColor: true, color: [24, 80] as [number, number] }), L("bed_led", "LED strip", "Bedroom", false, 0.5),
     L("liv_a", "Floor lamp", "Living room", true, 0.45, { kelvinRange: [2200, 6500] as [number, number], kelvin: 4200 }), L("liv_b", "Ceiling", "Living room", false, 0.8), L("liv_c", "Shelf lights", "Living room", true, 0.3),
     L("kit_a", "Counter", "Kitchen", true, 1), L("kit_b", "Pendants", "Kitchen", false, 0.7),
+    { id: "switch.fairy", name: "Fairy lights", kind: "plug" as const, room: "Bedroom", on: true, dimmable: false },
+    { id: "switch.heater", name: "Space heater", kind: "plug" as const, room: "Bedroom", on: false, dimmable: false },
     { id: "fan.bed", name: "Bedroom fan", kind: "fan", room: "Bedroom", on: true, dimmable: false, percentage: 0.66, speedCount: 3, oscillating: true, direction: "forward", presets: ["sleep"] },
     { id: "media_player.speakers", name: "Bridger's Speakers", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.4, title: "NEW DROP", artist: "Don Toliver" },
     { id: "media_player.nest_audio_1", name: "Nest Audio 1", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.35 },

@@ -51,9 +51,9 @@ export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; a
       <div className="ccol">
         <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
         <MusicDeck {...p} speakers={speakers} grouped={!!room?.speakers.length} />
+        {room && <RoomMap room={room} speakers={speakers} act={act} />}
       </div>
       <div className="ccol">
-        {room && <RoomMap room={room} speakers={speakers} act={act} />}
         <LightsBoard lights={lights} rooms={p.roomNames} act={act} onRoom={p.onRoom} onAll={p.onAll} />
         <Quick home={p.home} act={act} control={p.control} playing={!!p.music?.playing} />
       </div>
@@ -157,10 +157,14 @@ function Groove({ label, icon, value, onChange, master }: { label: string; icon:
 function LightsBoard({ lights, rooms, act, onRoom, onAll }: { lights: Device[]; rooms: string[]; act: Act; onRoom: (room: string, a: Rect) => void; onAll: Hold }) {
   const mood = moodNow(lights);
   const withLights = rooms.filter((r) => lights.some((l) => l.room === r));
+  const bulbs = lights.filter((l) => l.kind === "light"), plugs = lights.filter((l) => l.kind === "plug");
+  const one = withLights.length <= 1;
   return (
     <div className="card board">
       <div className="board-h"><div className="cap">Lights</div><span style={{ flex: 1 }} /><button className="chip ghost" onClick={(e) => onAll(rectOf(e.currentTarget))}>All lights</button></div>
-      {withLights.length > 1 && <div className="bars">{withLights.map((room) => <RoomBar key={room} room={room} lights={lights.filter((l) => l.room === room)} act={act} onHold={(a) => onRoom(room, a)} />)}</div>}
+      {one
+        ? <div className="bars">{bulbs.map((l) => <RoomBar key={l.id} room={l.name} lights={[l]} act={act} onHold={(a) => onRoom(l.room, a)} />)}</div>
+        : <div className="bars">{withLights.map((room) => <RoomBar key={room} room={room} lights={bulbs.filter((l) => l.room === room)} act={act} onHold={(a) => onRoom(room, a)} />)}</div>}
       <div className="moods">
         {MOODS.map((m) => (
           <button key={m.id} className={`mood ${mood === m.id ? "on" : ""}`} onClick={() => moodOps(m.id, lights).forEach((b) => act(b))} style={{ ["--mc" as string]: moodColor(m.k), ["--mo" as string]: String(0.25 + m.pct / 133) }}>
@@ -168,6 +172,10 @@ function LightsBoard({ lights, rooms, act, onRoom, onAll }: { lights: Device[]; 
           </button>
         ))}
       </div>
+      {plugs.length > 0 && <>
+        <div className="cap board-sub">Plugs</div>
+        <div className="plugs">{plugs.map((d) => <button key={d.id} className={`plug ${d.on ? "on" : ""}`} onClick={() => act({ op: "toggle", id: d.id, on: !d.on })}><Icon name="bolt" /><span className="pname">{d.name}</span><span className="small">{d.on ? "On" : "Off"}</span></button>)}</div>
+      </>}
     </div>
   );
 }
@@ -201,7 +209,7 @@ function RoomBar({ room, lights, act, onHold }: { room: string; lights: Device[]
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") act({ op: "many", ids: lights.map((l) => l.id), on: on.length === 0 }); }}>
       <i className="rglow" style={{ width: `${Math.max(on.length ? 8 : 0, shown * 100)}%` }} />
       <span className="rname">{room}</span>
-      <span className="rsub">{on.length ? `${on.length === lights.length ? "All" : `${on.length} of ${lights.length}`} on${dim.length ? ` · ${Math.round(shown * 100)}%` : ""}` : "Off"}</span>
+      <span className="rsub">{on.length ? `${lights.length === 1 ? "On" : on.length === lights.length ? "All on" : `${on.length} of ${lights.length} on`}${dim.length ? ` · ${Math.round(shown * 100)}%` : ""}` : "Off"}</span>
     </div>
   );
 }
@@ -247,7 +255,7 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
         onPointerMove={(e) => { if (!dragging.current) return; const p = at(e); setPin(p); send(p.x, p.y, false); }}
         onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; const p = at(e); setPin(p); send(p.x, p.y, true); }}
         onPointerCancel={() => { dragging.current = false; }}>
-        {room.markers.map((m) => <span key={m.name} className={`rm-mark k-${m.kind}`} style={pct(m.x, m.y)}>{m.name}</span>)}
+        {room.markers.filter((m) => m.kind === "chair").map((m) => <span key={m.name} className={`rm-mark k-${m.kind}`} style={pct(m.x, m.y)}>{m.name}</span>)}
         {room.at.filter((s) => ent.get(s.name)).map((s) => <span key={s.name} className={`rm-spk ${ent.get(s.name)?.on ? "on" : ""}`} style={pct(s.x, s.y)} title={s.name}><Icon name="speaker" /></span>)}
         <span className="rm-pin" style={pct(pin.x, pin.y)} />
       </div>
