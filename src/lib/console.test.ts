@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spread, masterOf, planOf, stepWords, whenWords, glowOf, moodOps, moodNow, currentOf } from "./console.ts";
+import { NIGHT, type Routine } from "./habits.ts";
+import type { Device } from "./ha.ts";
+
+const L = (id: string, name: string, on: boolean, extra: Partial<Device> = {}): Device => ({ id: `light.${id}`, name, kind: "light", room: "Bedroom", on, dimmable: true, brightness: 0.6, ...extra });
+const S = (id: string, name: string, playing: boolean, volume: number): Device => ({ id: `media_player.${id}`, name, kind: "media", room: "Speakers", on: true, dimmable: false, playing, volume });
+const devs = [L("lamp", "Lamp", true, { kelvinRange: [2200, 6500], kelvin: 2700 }), L("bar", "Light bar", true, { color: [24, 80] }), L("led", "LED strip", true, { dimmable: false }), S("audio", "Nest Audio", true, 0.4), S("mini", "Nest Mini", true, 0.2)];
+const R = (steps: Routine["steps"]): Routine => ({ title: "x", icon: "sparkle", at: 0, steps, days: 10, of: 12, p: 0.8, later: false });
+
+test("console: the master keeps the balance between speakers", () => {
+  assert.equal(masterOf([0.4, 0.2]), 0.4); assert.deepEqual(spread([0.4, 0.2], 0.8), [0.8, 0.4]); assert.deepEqual(spread([0.4, 0.2], 0), [0, 0]);
+  assert.deepEqual(spread([0, 0], 0.3), [0.3, 0.3]); assert.deepEqual(spread([0.5, 0.25], 1), [1, 0.5]); assert.deepEqual(spread([], 0.5), []);
+});
+test("console: Night goes out as the Night script and the lights it covers aren't sent again", () => {
+  const ops = planOf(R([{ id: NIGHT, on: true, p: 0.9, usual: 1300 }]), devs, true);
+  assert.deepEqual(ops, [{ kind: "act", body: { op: "scene", name: "night" } }]);
+});
+test("console: lights are grouped, music starts once through Permuta, then each speaker's volume", () => {
+  const ops = planOf(R([{ id: "light.lamp", on: false, p: 0.8, usual: 1 }, { id: "light.bar", on: false, p: 0.8, usual: 1 }, { id: "media_player.audio", on: true, level: 0.35, p: 0.7, usual: 1 }, { id: "light.gone", on: true, p: 1, usual: 1 }]), devs, false);
+  assert.deepEqual(ops, [{ kind: "act", body: { op: "many", ids: ["light.lamp", "light.bar"], on: false } }, { kind: "music", cmd: { action: "play" } }, { kind: "act", body: { op: "volume", id: "media_player.audio", level: 0.35 } }]);
+});
+test("console: steps read as short phrases", () => {
+  assert.deepEqual(stepWords(R([{ id: "light.lamp", on: false, p: 1, usual: 1 }, { id: "media_player.audio", on: true, level: 0.35, p: 1, usual: 1 }]), devs), ["Lamp off", "Nest Audio 35%"]);
+  assert.deepEqual(stepWords(R([{ id: "light.a", on: true, p: 1, usual: 1 }, { id: "light.b", on: true, p: 1, usual: 1 }, { id: "light.c", on: true, p: 1, usual: 1 }]), devs), ["3 lights on"]);
+});
+test("console: when words", () => {
+  const n = 1e12; assert.equal(whenWords(n + 2 * 6e4, n), "Now"); assert.equal(whenWords(n + 12 * 6e4, n), "In 12 min"); assert.equal(whenWords(n + 150 * 6e4, n), "In 2.5 h"); assert.equal(whenWords(n - 40 * 6e4, n), "Usually by now");
+});
+test("console: a dark room has no glow; lit lights glow in their own colours", () => {
+  assert.equal(glowOf([L("a", "A", false)]), null); assert.match(glowOf(devs.slice(0, 2))!, /^linear-gradient\(90deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/);
+});
+test("console: moods set brightness and warmth; Off leaves LED strips; the current mood is recognised", () => {
+  assert.deepEqual(moodOps("off", devs), [{ op: "many", ids: ["light.lamp", "light.bar"], on: false }]);
+  assert.deepEqual(moodOps("warm", devs), [{ op: "brightness", ids: ["light.lamp", "light.bar"], pct: 60 }, { op: "kelvin", ids: ["light.lamp"], k: 2700 }]);
+  assert.equal(moodNow(devs.slice(0, 2)), "warm"); assert.equal(moodNow([L("a", "A", false)]), "off"); assert.equal(moodNow([L("a", "A", true, { brightness: 0.4 })]), null);
+});
+test("console: current state for the habits engine (speakers count as on only when playing)", () => {
+  assert.deepEqual(currentOf(devs.slice(2)), { "light.led": { on: true }, "media_player.audio": { on: true, level: 0.4 }, "media_player.mini": { on: true, level: 0.2 } });
+});

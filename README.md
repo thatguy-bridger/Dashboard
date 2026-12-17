@@ -44,3 +44,15 @@ Mock: `?mock=music&go=calendar` (go = today | calendar | music | home | mail | j
 ## Tablet features (timers, welcome back, battery, guest, morning)
 See `docs/permuta-needs.md` ("Timers, welcome back, tablet battery"). Pure logic with tests: `src/lib/timer.ts`, `welcome.ts`, `battery.ts`, `guest.ts` (`features.test.ts`).
 Mock hooks (local build with `NEXT_PUBLIC_DASH_MOCK=1`): `?mock=welcome` (holds the welcome screen), `?device=guest` (PIN 4242 lifts it), `?battery=14&charging=0`, `?mock=morning&scene=morning` (school periods).
+
+## Controller console (Home page)
+- **Next up**: the suggested routine. `/api/habits` reads four weeks of Home Assistant history (read-only, kept an hour): lights, plugs and
+  the Night script as plain on/off, the speakers' volume over 10 days; light changes made while music lights are on are ignored. The screen
+  (`src/lib/habits.ts`) looks at the same stretch of time on each past day (recent days and the same kind of day count more), takes the FIRST
+  change each thing made, and suggests only what differs from now. Under a week of history it makes no guesses. "Do it" sends the steps
+  (`planOf` in `src/lib/console.ts`); "Not now" hides it until the next one.
+- **Music deck**: the song, transport, one fader per Home speaker and an "All speakers" master that keeps their balance. Faders move relative
+  to where they were (a tap never jumps the volume).
+- **Lights**: each room is a bar of its lit lights' colours (tap switches, drag dims, hold opens warmth/colour), four moods, and Night /
+  leaving / music lights.
+- Mock: `?role=control&view=home&mock=music&at=22:30` (Night), `&mock=bare&at=06:50` (Morning), `&at=17:20` (nothing to do); history from `mockHabits`.

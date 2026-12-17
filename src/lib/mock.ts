@@ -82,3 +82,19 @@ export function mockHome(bare = false): Home {
   ] as Home["devices"];
   return { configured: true, reachable: true, devices: bare ? devices.map((d) => ({ ...d, on: false })) : devices, away: false, musicLights: !bare, rooms: ["Bedroom", "Kitchen", "Living room"] };
 }
+
+/** Four made-up weeks of Home Assistant history for the suggested-routine card: music at about 5:30 PM at 35%, living-room lights at 7,
+ *  Night at about 10:40 PM (most nights), the kitchen lights at 7 AM on weekdays. */
+export function mockHabits(now: number): import("./habits").Habits {
+  const ids = ["media_player.speakers", "light.liv_a", "light.liv_c", "script.home_base_night", "light.bed_lamp", "light.bed_bar", "light.kit_a", "light.kit_b"];
+  const ev: [number, number, number, number][] = [];
+  const at = (k: number, h: number, m: number) => { const d = new Date(now); d.setDate(d.getDate() - k); d.setHours(h, m, 0, 0); return Math.round(d.getTime() / 1000); };
+  for (let k = 1; k <= 28; k++) {
+    const j = ((k * 7) % 11) - 5, dow = new Date(at(k, 12, 0) * 1000).getDay(), weekday = dow > 0 && dow < 6;
+    if (weekday) ev.push([6, at(k, 7, 0 + j), 1, -1], [7, at(k, 7, 1 + j), 1, -1], [6, at(k, 7, 45 + j), 0, -1], [7, at(k, 7, 45 + j), 0, -1]);
+    ev.push([0, at(k, 17, 30 + j), 1, 35], [1, at(k, 19, 0 + j), 1, -1], [2, at(k, 19, 1 + j), 1, -1]);
+    if (k % 7 !== 2) ev.push([3, at(k, 22, 40 + j), 1, -1], [1, at(k, 22, 41 + j), 0, -1], [2, at(k, 22, 41 + j), 0, -1], [4, at(k, 22, 41 + j), 0, -1], [5, at(k, 22, 41 + j), 0, -1], [0, at(k, 22, 41 + j), 0, -1]);
+  }
+  ev.sort((a, b) => a[1] - b[1]);
+  return { ids, from: at(29, 0, 0), to: Math.round(now / 1000), ev };
+}

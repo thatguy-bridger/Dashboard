@@ -11,6 +11,7 @@ import { Icon, type IconName } from "./Icon";
 import { GlassGroup } from "./glass";
 import { cancelPlan, liveTimers, startTimers, timerOf, TIMER_CHOICES, type Timers } from "@/lib/timer";
 import { fmtClock, fmtTime } from "@/lib/format";
+import { Console } from "./console";
 
 // The Home page: a normal page in the same frame (rail, header, tokens, motion). Scenes on top, then rooms as quiet sections of tiles.
 // A tile: TAP toggles, DRAG across it sets the level (the fill follows the finger), HOLD opens that device's detail popover. All of it is optimistic.
@@ -114,9 +115,6 @@ export function HomePage(p: SceneProps) {
   const devices = useMemo(() => (home?.devices ?? []).filter((d) => d.kind !== "display" && (d.kind !== "media" || homeSpeaker(d.id, d.name, homePick, vis))), [home, vis, homePick]);
   const lights = devices.filter((d) => d.kind === "light" || d.kind === "plug");
   const roomNames = useMemo(() => { const seen: string[] = []; for (const r of [...(home?.rooms ?? []), ...devices.map((d) => d.room)]) if (r && !seen.includes(r) && !p.hideRooms.includes(r)) seen.push(r); return seen; }, [home, devices, p.hideRooms]);
-  const anyOn = lights.some((l) => l.on), away = !!home?.away;
-  const avg = lights.filter((l) => l.on && l.dimmable).reduce((s, l, _, a) => s + (l.brightness ?? 1) / a.length, 0) || (anyOn ? 1 : 0);
-  const stays = (l: Device) => /\bled\b/i.test(l.name);
 
   if (!home?.configured) return <div className="sc home"><div className="card"><div className="cap">Home</div><div className="mid">Home control isn&apos;t set up yet.</div></div></div>;
   if (home && !home.reachable) return (
@@ -127,15 +125,8 @@ export function HomePage(p: SceneProps) {
   return (
     <div className="sc home" onClick={(e) => e.stopPropagation()}>
       <div className="hscroll">
-        <section className="hscenes">
-          <Tile className="hbig" icon="moon" title="Night" sub="Lights off, speakers low" onTap={() => act({ op: "scene", name: "night" })} />
-          <Tile className="hbig" icon={away ? "home" : "walk"} title={away ? "I'm back" : "I'm leaving"} sub={away ? "Welcome home" : "Everything off"} lit={away} onTap={() => act({ op: "scene", name: away ? "returning" : "leaving" })} />
-          <Tile className="hbig" icon="note" title="Music lights" sub={home.musicLights ? "On" : "Off"} lit={home.musicLights} onTap={() => act({ op: "musicLights", on: !home.musicLights })} />
-          <Tile className="hbig hmaster" icon="bulb" title="All lights" sub={`${lights.filter((l) => l.on).length} of ${lights.length} on`} lit={anyOn} level={lights.some((l) => l.dimmable) ? avg : undefined}
-            onTap={() => act({ op: "many", ids: lights.filter((l) => !(anyOn && stays(l))).map((l) => l.id), on: !anyOn })}
-            onLevel={(v, f) => act({ op: "brightness", ids: lights.filter((l) => l.dimmable).map((l) => l.id), pct: Math.max(1, v * 100) }, f)}
-            onHold={(anchor) => setPop({ kind: "all", anchor })} />
-        </section>
+        <Console {...p} devices={devices} lights={lights} act={act} roomNames={roomNames} onRoom={(room, anchor) => setPop({ kind: "room", room, anchor })} onAll={(anchor) => setPop({ kind: "all", anchor })} />
+        <div className="hdevices cap">Every device</div>
         {roomNames.map((room) => {
           const ds = devices.filter((d) => d.room === room), ls = ds.filter((d) => d.kind === "light" || d.kind === "plug"), on = ls.filter((l) => l.on).length;
           return (
