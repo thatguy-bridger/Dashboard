@@ -96,6 +96,7 @@ function NextUp({ r, habits, now, devices, musicPlaying, act, control }: { r: Ro
 
 // ---------- the music, and every speaker's volume ----------
 function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act; grouped?: boolean }) {
+  const [open, setOpen] = useState(false);
   const m = p.music, live = p.speakers.filter((s) => s.on);
   const levels = live.map((s) => s.volume ?? 0);
   const [pal0, pal1] = m?.palette ?? [];
@@ -119,9 +120,14 @@ function MusicDeck(p: SceneProps & { speakers: Device[]; act: Act; grouped?: boo
       )}
       <div className="mixer">
         {live.length > 1 && !p.grouped && <Groove label="All speakers" icon="speaker" value={masterOf(levels)} onChange={setAll} master />}
-        {p.speakers.map((s, i) => s.on
-          ? <Groove key={s.id} label={s.name} icon="speaker" master={p.grouped && i === 0} value={s.volume ?? 0} onChange={(v, f) => p.act({ op: "volume", id: s.id, level: Math.round(v * 100) / 100 }, f)} />
-          : <div key={s.id} className="groove off"><div className="gtrack"><span className="glabel"><Icon name="speaker" />{s.name}</span><span className="gval">Off</span></div></div>)}
+        {p.speakers.map((s, i) => {
+          const head = p.grouped && i === 0, member = p.grouped && i > 0;
+          if (member && !open) return null;
+          if (!s.on) return member ? null : <div key={s.id} className="offline small"><Icon name="speaker" />{s.name} · off</div>;
+          const g = <Groove key={s.id} label={s.name} icon="speaker" master={head} value={s.volume ?? 0} onChange={(v, f) => p.act({ op: "volume", id: s.id, level: Math.round(v * 100) / 100 }, f)} />;
+          return head ? <div key={s.id} className="gstack">{g}<button className={`gopen ${open ? "on" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Hide the speakers in the group" : "Show the speakers in the group"}>{p.speakers.length - 1}<span className="gchev" /></button></div> : <div key={s.id} className="gmember">{g}</div>;
+        })}
+        {open && p.speakers.slice(1).some((s) => !s.on) && <div className="offline small gmember"><Icon name="speaker" />{p.speakers.slice(1).filter((s) => !s.on).map((s) => s.name).join(", ")} · off</div>}
         {!p.speakers.length && <div className="small">No speakers chosen for Home. Pick them in Permuta → Home → Speakers.</div>}
       </div>
     </div>
@@ -249,8 +255,12 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
   const ready = live.length > 0;
   return (
     <div className="card roommap">
-      <div className="board-h"><div className="cap">Room sound</div><span style={{ flex: 1 }} /><span className="small">{ready ? "Drag the pin to where you are" : "Play music to balance"}</span></div>
-      <div ref={box} className={`rm-box ${ready ? "" : "off"}`} style={{ aspectRatio: `${room.w} / ${room.d}`, ["--ar" as string]: String(room.w / room.d) }}
+      <div className="rm-side">
+        <div className="cap">Room sound</div>
+        <div className="small rm-hint">{ready ? "Drag the pin to where you are" : "Play music to balance"}</div>
+        {room.spots.length > 0 && <div className="rm-spots">{room.spots.map((s) => <button key={s.name} className="chip ghost" disabled={!ready} onClick={() => { setPin({ x: s.x, y: s.y }); send(s.x, s.y, true); }}>{s.name}</button>)}</div>}
+      </div>
+      <div ref={box} className={`rm-box ${ready ? "" : "off"}`}
         onPointerDown={(e) => { if (!ready) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} dragging.current = true; const p = at(e); setPin(p); send(p.x, p.y, false); }}
         onPointerMove={(e) => { if (!dragging.current) return; const p = at(e); setPin(p); send(p.x, p.y, false); }}
         onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; const p = at(e); setPin(p); send(p.x, p.y, true); }}
@@ -259,7 +269,6 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
         {room.at.filter((s) => ent.get(s.name)).map((s) => <span key={s.name} className={`rm-spk ${ent.get(s.name)?.on ? "on" : ""}`} style={pct(s.x, s.y)} title={s.name}><Icon name="speaker" /></span>)}
         <span className="rm-pin" style={pct(pin.x, pin.y)} />
       </div>
-      {room.spots.length > 0 && <div className="rm-spots">{room.spots.map((s) => <button key={s.name} className="chip ghost" disabled={!ready} onClick={() => { setPin({ x: s.x, y: s.y }); send(s.x, s.y, true); }}>{s.name}</button>)}</div>}
     </div>
   );
 }
