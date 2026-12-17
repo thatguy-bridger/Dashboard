@@ -55,7 +55,7 @@ export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; a
       <div className="ccol">
         {room && <RoomMap room={room} speakers={speakers} act={act} />}
         <LightsBoard lights={lights} rooms={p.roomNames} act={act} onRoom={p.onRoom} onAll={p.onAll} />
-        <Quick home={p.home} act={act} />
+        <Quick home={p.home} act={act} control={p.control} playing={!!p.music?.playing} />
       </div>
     </section>
   );
@@ -207,13 +207,15 @@ function RoomBar({ room, lights, act, onHold }: { room: string; lights: Device[]
 }
 
 // ---------- Night, leaving and music lights, small ----------
-function Quick({ home, act }: { home: SceneProps["home"]; act: Act }) {
+/** "I'm back" also gets the music going on Bridger's Speakers (Permuta picks up where Spotify left off), unless something is already playing. */
+export const BACK_SPEAKER = "Bridger's Speakers";
+function Quick({ home, act, control, playing }: { home: SceneProps["home"]; act: Act; control: SceneProps["control"]; playing: boolean }) {
   if (!home) return null;
   const away = home.away;
   return (
     <div className="quick">
       <button className="qbtn" onClick={() => act({ op: "scene", name: "night" })}><Icon name="moon" /><span>Night</span></button>
-      <button className={`qbtn ${away ? "on" : ""}`} onClick={() => act({ op: "scene", name: away ? "returning" : "leaving" })}><Icon name={away ? "home" : "walk"} /><span>{away ? "I'm back" : "I'm leaving"}</span></button>
+      <button className={`qbtn ${away ? "on" : ""}`} onClick={() => { act({ op: "scene", name: away ? "returning" : "leaving" }); if (away && !playing) control({ action: "resume", speaker: BACK_SPEAKER }); }}><Icon name={away ? "home" : "walk"} /><span>{away ? "I'm back" : "I'm leaving"}</span></button>
       <button className={`qbtn ${home.musicLights ? "on" : ""}`} onClick={() => act({ op: "musicLights", on: !home.musicLights })}><Icon name="note" /><span>Music lights</span></button>
     </div>
   );
