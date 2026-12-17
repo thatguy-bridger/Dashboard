@@ -253,7 +253,8 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
     for (const [n, v] of Object.entries(lv)) { const d = ent.get(n); if (d?.on) act({ op: "volume", id: d.id, level: v }, final); }
   };
   const at = (e: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); return { x: Math.max(0, Math.min(room.w, ((e.clientX - r.left) / r.width) * room.w)), y: Math.max(0, Math.min(room.d, ((e.clientY - r.top) / r.height) * room.d)) }; };
-  const pct = (x: number, y: number) => ({ left: `${(x / room.w) * 100}%`, top: `${(y / room.d) * 100}%` });
+  // kept inside the walls: an icon never pokes out, it sits against the inmost edge instead
+  const pct = (x: number, y: number, r = "1.8") => ({ left: `clamp(calc(${r} * var(--u)), ${(x / room.w) * 100}%, calc(100% - ${r} * var(--u)))`, top: `clamp(calc(${r} * var(--u)), ${(y / room.d) * 100}%, calc(100% - ${r} * var(--u)))` });
   const ready = live.length > 0;
   return (
     <div className="card roommap">
@@ -267,10 +268,22 @@ function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: Device[];
         onPointerMove={(e) => { if (!dragging.current) return; const p = at(e); setPin(p); send(p.x, p.y, false); }}
         onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; const p = at(e); setPin(p); send(p.x, p.y, true); }}
         onPointerCancel={() => { dragging.current = false; }}>
-        {room.markers.filter((m) => m.kind === "chair").map((m) => <span key={m.name} className={`rm-mark k-${m.kind}`} style={pct(m.x, m.y)}>{m.name}</span>)}
-        {room.at.filter((s) => ent.get(s.name)).map((s) => <span key={s.name} className={`rm-spk ${ent.get(s.name)?.on ? "on" : ""}`} style={pct(s.x, s.y)} title={s.name}><Icon name="speaker" /></span>)}
-        <span className="rm-pin" style={pct(pin.x, pin.y)} />
+        {room.markers.filter((m) => m.kind === "chair").map((m) => <span key={m.name} className="rm-chair" style={pct(m.x, m.y, "2.4")} title={m.name}><Chair n={m.name.match(/\d+/)?.[0] ?? ""} /></span>)}
+        {room.at.filter((s) => ent.get(s.name)).map((s) => <span key={s.name} className={`rm-spk ${ent.get(s.name)?.on ? "on" : ""}`} style={pct(s.x, s.y, "1.7")} title={s.name}><Icon name="speaker" /></span>)}
+        <span className="rm-pin" style={pct(pin.x, pin.y, "1.4")} />
       </div>
     </div>
+  );
+}
+
+/** A chair seen from the side, with its number on the seat back. */
+function Chair({ n }: { n: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden>
+      <path d="M6 2.5h9.5a1.5 1.5 0 0 1 1.5 1.5v9H6z" fill="currentColor" opacity=".9" />
+      <path d="M5 13h14v2.5H5z" fill="currentColor" />
+      <path d="M6.5 15.5v6M17.5 15.5v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      {n && <text x="11.5" y="10.6" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--bg, #15151a)" style={{ fontFamily: "var(--font-num)" }}>{n}</text>}
+    </svg>
   );
 }
