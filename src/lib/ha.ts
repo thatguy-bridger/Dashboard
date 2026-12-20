@@ -116,3 +116,20 @@ export async function habitsHistory(speakerIds: string[]): Promise<import("./hab
   if (vol && vol.ok) { const text = await vol.text(); if (text.length < 6e6) try { volume = JSON.parse(text); } catch {} }      // a huge answer is skipped, not parsed
   return compactHistory(await main.json(), from, to, volume as never);
 }
+
+/** The speakers that have a song, the music-lights switch and the lights that are on or can show colours, in one small call. Null when Home Assistant can't answer. */
+export async function musicHouse(): Promise<import("./engine").House | null> {
+  if (!haConfigured()) return null;
+  const tpl = `{%- set n = namespace(p=[], c=[]) -%}
+{%- for s in states.media_player if s.state in ['playing', 'buffering', 'paused'] -%}{%- set a = s.attributes -%}
+{%- set n.p = n.p + [{'id': s.entity_id, 'name': s.name, 'state': s.state, 'title': a.get('media_title'), 'artist': a.get('media_artist'), 'album': a.get('media_album_name'), 'app': a.get('app_name'), 'type': a.get('media_content_type'), 'content': a.get('media_content_id'), 'art': a.get('entity_picture'), 'duration': a.get('media_duration'), 'position': a.get('media_position'), 'positionAt': as_timestamp(a.get('media_position_updated_at'), 0), 'volume': a.get('volume_level')}] -%}{%- endfor -%}
+{%- for s in states.light if (s.attributes.get('supported_color_modes') or []) | select('in', ['hs', 'rgb', 'rgbw', 'rgbww', 'xy']) | list -%}{%- set n.c = n.c + [s.entity_id] -%}{%- endfor -%}
+{{ {'on': is_state('input_boolean.home_base_music_lights', 'on'), 'p': n.p, 'c': n.c, 'lit': states.light | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list} | to_json }}`;
+  try {
+    const res = await ha("POST", "/api/template", { template: tpl });
+    if (!res.ok) return null;
+    const j = JSON.parse(await res.text()) as { on: boolean; p: Record<string, unknown>[]; c: string[]; lit: string[] };
+    const t = (v: unknown) => (typeof v === "string" ? v : ""), n = (v: unknown) => { const x = Number(v); return v != null && Number.isFinite(x) ? x : 0; };
+    return { lightsOn: j.on === true, colourLights: j.c ?? [], litLights: j.lit ?? [], players: (j.p ?? []).map((p) => ({ id: t(p.id), name: t(p.name), state: t(p.state), title: t(p.title), artist: t(p.artist), album: t(p.album), app: t(p.app), type: t(p.type), content: t(p.content), art: t(p.art), duration: n(p.duration), position: n(p.position), positionAt: n(p.positionAt), volume: p.volume == null ? null : n(p.volume) })) };
+  } catch { return null; }
+}

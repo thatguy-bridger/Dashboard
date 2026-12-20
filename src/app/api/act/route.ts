@@ -3,6 +3,7 @@ import { call } from "@/lib/ha";
 import { enqueue } from "@/lib/supabase";
 import { cancelCall, timerCalls } from "@/lib/timer";
 import { forget } from "@/lib/memo";
+import { keeper } from "@/lib/keeper";
 
 type Body = { op: string; id?: string; ids?: string[]; on?: boolean; pct?: number; k?: number; h?: number; s?: number; level?: number; minutes?: number; action?: string; name?: string; cmd?: Record<string, unknown> };
 
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   if (!(await allowed(req))) return deny();
   const b = (await req.json()) as Body;
   const dom = (id: string) => id.split(".")[0];
-  forget("home"); forget("screen:");          // a change is shown at once, not after the short memory runs out
+  forget("home"); forget("screen:"); forget("keeper");          // a change is shown at once, not after the short memory runs out
   let ok = false;
   switch (b.op) {
     case "toggle": if (b.id) ok = await call(dom(b.id), b.on ? "turn_on" : "turn_off", { entity_id: b.id }); break;
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     case "preset": if (b.id && b.name) ok = await call("fan", "set_preset_mode", { entity_id: b.id, preset_mode: b.name }); break;
     case "media": if (b.id && b.action) ok = await call("media_player", b.action === "next" ? "media_next_track" : b.action === "previous" ? "media_previous_track" : b.action === "pause" ? "media_pause" : "media_play", { entity_id: b.id }); break;
     case "volume": if (b.id && b.level != null) ok = await call("media_player", "volume_set", { entity_id: b.id, volume_level: b.level }); break;
-    case "musicLights": ok = await call("input_boolean", b.on ? "turn_on" : "turn_off", { entity_id: "input_boolean.home_base_music_lights" }); break;
+    case "musicLights": ok = await call("input_boolean", b.on ? "turn_on" : "turn_off", { entity_id: "input_boolean.home_base_music_lights" }); await keeper({ pin: pinOf(req), soon: true }); break;
     case "scene":
       if (b.name === "night") ok = await call("script", "turn_on", { entity_id: "script.home_base_night", variables: { volume: 20 } });
       if (b.name === "leaving") ok = await call("script", "turn_on", { entity_id: "script.home_base_leaving" });
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
       break;
     case "timer": { const calls = timerCalls(b); if (calls.length) ok = (await Promise.all(calls.map((c) => call(c.domain, c.service, c.data)))).every(Boolean); break; }       // script.permuta_timer, one run per entity
     case "cancelTimers": { const c = cancelCall(); ok = await call(c.domain, c.service, c.data); break; }
-    case "permuta": if (b.cmd) { await enqueue(pinOf(req), b.cmd); ok = true; } break;   // things only Permuta can do (Spotify playlists, …)
+    case "permuta": if (b.cmd) { if (b.cmd.type !== "music" || !(await keeper({ pin: pinOf(req), cmd: b.cmd }))?.handled) await enqueue(pinOf(req), b.cmd); ok = true; } break;   // things only Permuta can do (Spotify playlists, …)
   }
   return Response.json({ ok }, { status: ok ? 200 : 502 });
 }

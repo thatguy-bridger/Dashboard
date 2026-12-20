@@ -201,7 +201,7 @@ export default function Page() {
   const away = !!data?.status?.away || !!homeView?.away;
   const sceneCfg = useMemo(() => ({ ...cfg, disabled: [...(cfg?.disabled ?? []), ...(widgets.includes("music") ? [] : (["music"] as SceneId[]))] }), [cfg, widgets]);
   const decision = decide({
-    now, events, music: music ? { playing: music.playing, track: music.track, at: music.at } : null, away,
+    now, events, music: music ? { playing: music.playing, track: music.track, at: music.at, live: music.fromServer } : null, away,
     statusAt: data?.status?.at ?? null, apiOk, hasData: !!data, config: sceneCfg, musicLights: !!data?.lights?.on || !!homeView?.musicLights,
   }, sceneState?.scene);
   const dwell = resolveConfig(sceneCfg).minDwellSec;

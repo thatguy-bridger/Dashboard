@@ -2,12 +2,15 @@
   // The dashboard on Cloudflare Workers (OpenNext). Secrets are set with `npm run cf:secrets` and are never written here.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dashboard",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.ts",          // the OpenNext worker plus the music keeper
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "workers_dev": true,
   "routes": [{ "pattern": "dashboard.bridgerjones.com", "custom_domain": true }],
+  // The music keeper: follows the speakers and the music lights while Permuta is closed (worker/music.ts). Fits the free plan: it looks every few seconds at most.
+  "durable_objects": { "bindings": [{ "name": "MUSIC", "class_name": "MusicKeeper" }] },
+  "migrations": [{ "tag": "music-keeper", "new_sqlite_classes": ["MusicKeeper"] }],
   "observability": { "enabled": true },
   "vars": { "BUILD_ID": "dev" }
 }

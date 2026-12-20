@@ -5,7 +5,7 @@ export type SceneId = "idle" | "music" | "soon" | "day" | "morning" | "night" | 
 export const SCENE_IDS: SceneId[] = ["idle", "music", "soon", "day", "morning", "night", "away", "offline"];
 
 export type Ev = { title: string; start: number; end: number; allDay?: boolean; color?: string; location?: string; tier?: number; kind?: string };   // start/end: epoch seconds
-export type MusicState = { playing: boolean; track?: string; at?: number };                                                          // at: epoch ms of the position sample
+export type MusicState = { playing: boolean; track?: string; at?: number; live?: boolean };                                                          // at: epoch ms of the position sample
 
 /** The scene-related part of config:screen, written by Permuta. Unknown fields are ignored; bad values fall back to the defaults. */
 export type SceneConfig = {
@@ -118,7 +118,7 @@ export function decide(input: SceneInput, prev?: SceneId | null): Decision {
   if (input.away) reasons.away = "marked away";
 
   const m = input.music;
-  if (m && m.track && !stale) {          // a stale music state must not be believed
+  if (m && m.track && (!stale || (m.live && input.apiOk))) {          // a stale music state must not be believed; what our own server reads off the speakers is live without Permuta
     if (m.playing) reasons.music = "music is playing";
     else if (m.at != null && input.now - m.at < c.musicHoldSec * 1000) reasons.music = "music paused a moment ago";
   }

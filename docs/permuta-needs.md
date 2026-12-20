@@ -162,3 +162,14 @@ Two optional `config:screen` switches bring the old behaviour back: `calmRotate:
 `musicLightsShowMusic: true` (music lights with nothing playing show the Music page, outside the morning).
 
 `/api/home` now says why Home Assistant gave no devices (`problem`), and the Home page shows that reason with a Try again button.
+
+## When Permuta is closed: the music keeper
+
+`worker/music.ts` is a small Cloudflare Durable Object (one, named `house`) that wakes itself up, so it needs no page open. Every few seconds while music plays it asks Home
+Assistant what the speakers are playing. Once Permuta has been quiet for a minute (`state:status.at`) it hands `/api/screen` the song, cover colours, words and lights row, sends the
+music buttons straight to the speaker, and runs the music lights with the same script Permuta uses (`script.permuta_music_lights_plan`). When Permuta reports again it steps back.
+
+- The decisions are pure and tested in `src/lib/engine.ts`. The light plan (`lightplan.ts`) and cover colours (`palette.ts`) are copies of Permuta's `MusicLights.swift`: change both together.
+- It only ever touches the lights Permuta last listed in `state:lights`, and reads the rows again right before every light command. If it can't tell whether Permuta is open, it does nothing.
+- It remembers the dashboard PIN (in its own private storage) to read those rows, and forgets it if it's refused.
+- It can't see the queue, so a new song's colour comes a few seconds after the song starts, without the dim beforehand. Music on a phone or headphones isn't on a speaker, so only the old Spotify fallback covers it.
