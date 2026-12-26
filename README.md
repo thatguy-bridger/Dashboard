@@ -56,3 +56,7 @@ Mock hooks (local build with `NEXT_PUBLIC_DASH_MOCK=1`): `?mock=welcome` (holds 
 - **Lights**: each room is a bar of its lit lights' colours (tap switches, drag dims, hold opens warmth/colour), four moods, and Night /
   leaving / music lights.
 - Mock: `?role=control&view=home&mock=music&at=22:30` (Night), `&mock=bare&at=06:50` (Morning), `&at=17:20` (nothing to do); history from `mockHabits`.
+- More mock switches: `&ml=0` (music lights off), `&run=night|leaving|returning` (that script is running, so the lights are grayed out), `&light=1` (light theme).
+- **Lights stack** (`src/lib/lightstacks.ts`): lights with the same color, brightness and on/off are one bar; the limits are `NEAR` there. "Set all to this" is the `match` op (color and brightness, also turns on lights that are off; lights that can't show the color are left alone and named). `stopScene` stops a running Night / leaving / returning script.
+- **Room map** (`src/lib/roommap.ts`, `src/components/roommap.tsx`): the room in its true proportions, drawn like Permuta's Room sound.
+- **Main speaker**: `MAIN_SPEAKER` in `src/lib/speakers.ts`, by entity id. Home Assistant's list is alphabetical, so never take the first one.

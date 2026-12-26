@@ -1,5 +1,6 @@
 "use client";
-import { homeSpeaker } from "@/lib/speakers";
+import { homeSpeaker, isMain } from "@/lib/speakers";
+import { heldBy, matchAll, matchWords, runningScene, type Running } from "@/lib/lightstacks";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Device, Home } from "@/lib/ha";
 import { hsToHex, hsToPicker, pickerToHs, rgbVar, SWATCHES, tintFor } from "@/lib/color";
@@ -18,12 +19,25 @@ import { Console } from "./console";
 
 type Act = (body: Record<string, unknown>, final?: boolean) => void;
 function useAct(call: Call, reload: () => void): Act {
-  const last = useRef(0), pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const slots = useRef(new Map<string, { last: number; wait: ReturnType<typeof setTimeout> | null }>());         // one per thing being moved, so three speakers moving together don't push each other out
   return useCallback((body, final = true) => {                                  // drags are throttled to about 5 requests a second; the last value always goes out
-    const send = () => { last.current = Date.now(); post(call, body); if (final) setTimeout(reload, 450); };
-    if (pending.current) { clearTimeout(pending.current); pending.current = null; }
-    if (final || Date.now() - last.current > 190) send(); else pending.current = setTimeout(send, 190);
+    const key = `${body.op}|${body.id ?? (body.ids as string[] | undefined)?.join() ?? ""}`, s = slots.current.get(key) ?? { last: 0, wait: null }; slots.current.set(key, s);
+    const send = () => { s.last = Date.now(); s.wait = null; post(call, body); if (final) setTimeout(reload, 450); };
+    if (s.wait) { clearTimeout(s.wait); s.wait = null; }
+    if (final || Date.now() - s.last > 190) send(); else s.wait = setTimeout(send, 190);
   }, [call, reload]);
+}
+/** Keeps the light stacks as they are while a light is being changed, and for a moment after, so a bar never jumps away under a finger. "Set all" (match) stacks them at once: that's its point. */
+const LIGHT_OPS = ["toggle", "many", "brightness", "kelvin", "color"];
+function useSteady(raw: Act): [Act, boolean] {
+  const [steady, setSteady] = useState(false), t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
+  const act = useCallback<Act>((body, final = true) => {
+    const light = LIGHT_OPS.includes(String(body.op));
+    if (light || body.op === "match") { if (t.current) clearTimeout(t.current); setSteady(light); if (light) t.current = setTimeout(() => setSteady(false), final ? 1200 : 10000); }
+    raw(body, final);
+  }, [raw]);
+  return [act, steady];
 }
 
 // "Switch off after": the timer itself runs in Home Assistant; this page remembers what it started so a tile can show when the light goes off.
@@ -45,8 +59,8 @@ function useTimers(call: Call, now: number): TimerApi {
 }
 const rectOf = (el: Element): Rect => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 
-type TileProps = { icon: IconName; title: string; sub?: string; lit?: boolean; tint?: string; level?: number; badge?: string; onTap?: () => void; onLevel?: (v: number, final: boolean) => void; onHold?: (anchor: Rect) => void; className?: string };
-function Tile({ icon, title, sub, lit, tint, level, badge, onTap, onLevel, onHold, className = "" }: TileProps) {
+type TileProps = { icon: IconName; title: string; sub?: string; lit?: boolean; tint?: string; level?: number; badge?: string; onTap?: () => void; onLevel?: (v: number, final: boolean) => void; onHold?: (anchor: Rect) => void; className?: string; held?: boolean };
+function Tile({ icon, title, sub, lit, tint, level, badge, onTap, onLevel, onHold, className = "", held }: TileProps) {
   const ref = useRef<HTMLDivElement>(null);
   const st = useRef<TileState>(TILE_IDLE), startLevel = useRef(0), lastLevel = useRef<number | null>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [local, setLocal] = useState<number | null>(null), [pressing, setPressing] = useState(false), [flash, setFlash] = useState(false);
@@ -58,7 +72,7 @@ function Tile({ icon, title, sub, lit, tint, level, badge, onTap, onLevel, onHol
     st.current = r.state; return r.action;
   };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button > 0) return;
+    if (e.button > 0 || held) return;
     try { ref.current?.setPointerCapture(e.pointerId); } catch {}                                        // some pointers can't be captured: carry on without
     setPressing(true); lastLevel.current = null; startLevel.current = cb.current.level ?? 0;
     feed("down", e.clientX, e.clientY);
@@ -83,9 +97,9 @@ function Tile({ icon, title, sub, lit, tint, level, badge, onTap, onLevel, onHol
   useEffect(() => () => clear(), []);
   const shown = local ?? level ?? 0;
   return (
-    <div ref={ref} className={`htile ${lit ? "lit" : ""} ${pressing ? "pressing" : ""} ${flash ? "flash" : ""} ${local != null ? "dragging" : ""} ${className}`} style={{ ["--tint" as string]: tint ?? "var(--accent)", ["--tint-rgb" as string]: rgbVar(tint) }}
+    <div ref={ref} className={`htile ${lit ? "lit" : ""} ${pressing ? "pressing" : ""} ${flash ? "flash" : ""} ${local != null ? "dragging" : ""} ${held ? "held" : ""} ${className}`} aria-disabled={held} style={{ ["--tint" as string]: tint ?? "var(--accent)", ["--tint-rgb" as string]: rgbVar(tint) }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onContextMenu={(e) => e.preventDefault()} role="button" tabIndex={0}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onTap?.(); }}>
+      onKeyDown={(e) => { if (!held && (e.key === "Enter" || e.key === " ")) onTap?.(); }}>
       {draggable && (lit || local != null) && <div className="hfill" style={{ width: `${Math.round(shown * 100)}%` }} />}
       <Icon name={icon} className="hicon" />
       {badge && <span className="hbadge" aria-label={`Timer, ${badge}`}><Icon name="timer" />{badge}</span>}
@@ -104,16 +118,18 @@ function describe(d: Device): { icon: IconName; sub: string; lit: boolean; level
   return { icon: "bulb", lit: d.on, sub: d.on ? (d.dimmable ? `On · ${pct}%` : "On") : "Off", level: d.dimmable ? (d.on ? d.brightness ?? 1 : 0) : undefined };
 }
 
-type Pop = { kind: "device"; id: string; anchor: Rect } | { kind: "room"; room: string; anchor: Rect } | { kind: "all"; anchor: Rect };
+type Pop = { kind: "device"; id: string; anchor: Rect } | { kind: "room"; room: string; anchor: Rect } | { kind: "lights"; title: string; ids: string[]; anchor: Rect };
 
 export function HomePage(p: SceneProps) {
   const { home, call, reloadHome } = p;
-  const act = useAct(call, reloadHome);
+  const [act, steady] = useSteady(useAct(call, reloadHome));
   const tm = useTimers(call, p.now);
   const [pop, setPop] = useState<Pop | null>(null);
   const vis = p.data?.screen?.visibleSpeakers, homePick = p.data?.screen?.homeSpeakers;
   const devices = useMemo(() => (home?.devices ?? []).filter((d) => d.kind !== "display" && (d.kind !== "media" || homeSpeaker(d.id, d.name, homePick, vis))), [home, vis, homePick]);
   const lights = devices.filter((d) => d.kind === "light" || d.kind === "plug");
+  const running = useMemo(() => runningScene(home, p.data?.lights, !!p.music?.playing), [home, p.data?.lights, p.music?.playing]);
+  const bulbs = useMemo(() => devices.filter((d) => d.kind === "light"), [devices]);
   const roomNames = useMemo(() => { const seen: string[] = []; for (const r of [...(home?.rooms ?? []), ...devices.map((d) => d.room)]) if (r && !seen.includes(r) && !p.hideRooms.includes(r)) seen.push(r); return seen; }, [home, devices, p.hideRooms]);
 
   if (!home?.configured) return <div className="sc home"><div className="card"><div className="cap">Home</div><div className="mid">Home control isn&apos;t set up yet.</div></div></div>;
@@ -125,18 +141,18 @@ export function HomePage(p: SceneProps) {
   return (
     <div className="sc home" onClick={(e) => e.stopPropagation()}>
       <div className="hscroll">
-        <Console {...p} devices={devices} lights={lights} act={act} roomNames={roomNames} onRoom={(room, anchor) => setPop({ kind: "room", room, anchor })} onAll={(anchor) => setPop({ kind: "all", anchor })} />
+        <Console {...p} devices={devices} lights={lights} act={act} running={running} steady={steady} onLights={(title, ids, anchor) => setPop({ kind: "lights", title, ids, anchor })} />
         <div className="hdevices cap">Every device</div>
         {roomNames.map((room) => {
-          const ds = devices.filter((d) => d.room === room), ls = ds.filter((d) => d.kind === "light" || d.kind === "plug"), on = ls.filter((l) => l.on).length;
+          const ds = devices.filter((d) => d.room === room).sort((a, b) => Number(isMain(b)) - Number(isMain(a))), ls = ds.filter((d) => d.kind === "light" || d.kind === "plug"), on = ls.filter((l) => l.on).length, held = ls.some((l) => heldBy(running, l.id));
           return (
             <section key={room} className="hroom">
-              <RoomHeader name={room} sub={ls.length ? `${on} of ${ls.length} on` : `${ds.length} device${ds.length === 1 ? "" : "s"}`} canHold={ls.length > 0}
+              <RoomHeader name={room} sub={ls.length ? `${on} of ${ls.length} on` : `${ds.length} device${ds.length === 1 ? "" : "s"}`} canHold={ls.length > 0 && !held} held={held}
                 onToggle={ls.length ? () => act({ op: "many", ids: ls.map((l) => l.id), on: on === 0 }) : undefined} toggleLabel={on === 0 ? "Turn on" : "Turn off"} onHold={(anchor) => setPop({ kind: "room", room, anchor })} />
               <div className="htiles">
                 {ds.map((d) => {
                   const x = describe(d);
-                  return <Tile key={d.id} icon={x.icon} title={d.name} sub={x.sub} lit={x.lit} badge={badgeOf(tm, [d.id])} tint={d.kind === "light" ? tintFor(d) : undefined} level={x.level}
+                  return <Tile key={d.id} icon={x.icon} title={d.name} sub={x.sub} lit={x.lit} held={d.kind === "light" && heldBy(running, d.id)} badge={badgeOf(tm, [d.id])} tint={d.kind === "light" ? tintFor(d) : undefined} level={x.level}
                     onTap={() => d.kind === "media" ? act({ op: "media", id: d.id, action: d.playing ? "pause" : "play" }) : act({ op: "toggle", id: d.id, on: !d.on })}
                     onLevel={x.level == null ? undefined : (v, f) => d.kind === "fan" ? act({ op: "fan", id: d.id, pct: Math.round((d.speedCount ? Math.round(v * d.speedCount) / d.speedCount : v) * 100) }, f) : d.kind === "media" ? act({ op: "volume", id: d.id, level: v }, f) : act({ op: "brightness", ids: [d.id], pct: Math.max(1, v * 100) }, f)}
                     onHold={(anchor) => setPop({ kind: "device", id: d.id, anchor })} />;
@@ -148,21 +164,21 @@ export function HomePage(p: SceneProps) {
         {!roomNames.length && <div className="card"><div className="small">No devices found. Home Assistant may not be answering.</div></div>}
       </div>
       {pop && <Popover anchor={pop.anchor} onClose={() => setPop(null)}>
-        {pop.kind === "device" && <DevicePanel id={pop.id} devices={devices} act={act} tm={tm} />}
-        {pop.kind === "room" && <LightsPanel title={pop.room} lights={devices.filter((d) => d.room === pop.room && (d.kind === "light" || d.kind === "plug"))} act={act} tm={tm} />}
-        {pop.kind === "all" && <LightsPanel title="All lights" lights={lights} act={act} tm={tm} />}
+        {pop.kind === "device" && <DevicePanel id={pop.id} devices={devices} all={bulbs} running={running} act={act} tm={tm} />}
+        {pop.kind === "room" && <LightsPanel title={pop.room} all={bulbs} running={running} lights={devices.filter((d) => d.room === pop.room && (d.kind === "light" || d.kind === "plug"))} act={act} tm={tm} />}
+        {pop.kind === "lights" && <LightsPanel title={pop.title} all={bulbs} running={running} lights={lights.filter((l) => pop.ids.includes(l.id))} act={act} tm={tm} />}
       </Popover>}
     </div>
   );
 }
 
-function RoomHeader({ name, sub, onToggle, toggleLabel, onHold, canHold }: { name: string; sub: string; onToggle?: () => void; toggleLabel: string; onHold: (a: Rect) => void; canHold: boolean }) {
+function RoomHeader({ name, sub, onToggle, toggleLabel, onHold, canHold, held: paused }: { held: boolean; name: string; sub: string; onToggle?: () => void; toggleLabel: string; onHold: (a: Rect) => void; canHold: boolean }) {
   const ref = useRef<HTMLDivElement>(null), t = useRef<ReturnType<typeof setTimeout> | null>(null), held = useRef(false);
   return (
     <div ref={ref} className="hroom-h" onPointerDown={() => { held.current = false; if (canHold) t.current = setTimeout(() => { held.current = true; if (ref.current) onHold(rectOf(ref.current)); }, 450); }}
       onPointerUp={() => { if (t.current) clearTimeout(t.current); }} onPointerLeave={() => { if (t.current) clearTimeout(t.current); }} onContextMenu={(e) => e.preventDefault()}>
       <div className="cap">{name}</div><div className="small">{sub}</div><span style={{ flex: 1 }} />
-      {onToggle && <button className="chip" onPointerDown={(e) => e.stopPropagation()} onClick={() => { if (!held.current) onToggle(); }}>{toggleLabel}</button>}
+      {onToggle && <button className="chip" disabled={paused} onPointerDown={(e) => e.stopPropagation()} onClick={() => { if (!held.current) onToggle(); }}>{toggleLabel}</button>}
     </div>
   );
 }
@@ -213,32 +229,35 @@ function HuePicker({ hs, onChange }: { hs: [number, number]; onChange: (h: numbe
 }
 
 /** Brightness, warmth and colour for one light or a whole room (applied to every light in it). */
-function LightsPanel({ title, lights, act, tm }: { title: string; lights: Device[]; act: Act; tm: TimerApi }) {
+function LightsPanel({ title, lights, all, running, act, tm }: { title: string; lights: Device[]; all: Device[]; running: Running | null; act: Act; tm: TimerApi }) {
   const ids = lights.map((l) => l.id), dim = lights.filter((l) => l.dimmable), col = lights.filter((l) => l.supportsColor);
   const warm = lights.find((l) => l.kelvinRange), range = warm?.kelvinRange ?? [2200, 6500];
   const bri = dim.filter((l) => l.on).reduce((s, l, _, a) => s + (l.brightness ?? 1) / a.length, 0);
   const k = warm?.kelvin ?? Math.round((range[0] + range[1]) / 2), hs = (col.find((l) => l.color)?.color ?? [30, 60]) as [number, number];
+  const held = lights.some((l) => heldBy(running, l.id)), from = lights.length < all.length ? lights.find((l) => l.on) : undefined, m = from ? matchAll(from, all) : null, words = m ? matchWords(m) : "";
   return (
-    <div className="ppanel" style={{ ["--tint" as string]: tintFor({ color: col.find((l) => l.color)?.color, kelvin: warm?.kelvin }), ["--tint-rgb" as string]: rgbVar(tintFor({ color: col.find((l) => l.color)?.color, kelvin: warm?.kelvin })) }}>
+    <div className={`ppanel ${held ? "held" : ""}`} style={{ ["--tint" as string]: tintFor({ color: col.find((l) => l.color)?.color, kelvin: warm?.kelvin }), ["--tint-rgb" as string]: rgbVar(tintFor({ color: col.find((l) => l.color)?.color, kelvin: warm?.kelvin })) }}>
       <div className="ptitle">{title}</div>
+      {held && <div className="small">{running!.title}. {running!.why}</div>}
       {dim.length > 0 && <Slider label="Brightness" value={bri} onChange={(v, f) => act({ op: "brightness", ids: dim.map((l) => l.id), pct: Math.max(1, v * 100) }, f)} />}
       {warm && <Slider label="Warmth" value={(k - range[0]) / (range[1] - range[0])} tone="linear-gradient(90deg, #ffa84d, #fff3e0, #b3d1ff)" onChange={(v, f) => act({ op: "kelvin", ids: lights.filter((l) => l.kelvinRange).map((l) => l.id), k: Math.round(range[0] + v * (range[1] - range[0])) }, f)} />}
       {col.length > 0 && (
-        <div className="pcolor"><div className="cap">Colour</div>
+        <div className="pcolor"><div className="cap">Color</div>
           <div className="swatches">{SWATCHES.map((s) => <button key={s.name} className="swatch" aria-label={s.name} style={{ background: hsToHex(s.h, s.s) }} onClick={() => act({ op: "color", ids: col.map((l) => l.id), h: s.h, s: s.s })} />)}</div>
           <HuePicker hs={hs} onChange={(h, s, f) => act({ op: "color", ids: col.map((l) => l.id), h, s }, f)} />
         </div>
       )}
+      {!!m?.ops.length && <div className="psetall"><button className="chip wide" onClick={() => m.ops.forEach((o) => act(o))}>Set all lights to this color</button>{words && <div className="small">{words}</div>}</div>}
       {ids.length > 0 && <button className="chip wide" onClick={() => { act({ op: "kelvin", ids, k: 4000 }); }}>Reset to white</button>}
       {ids.length > 0 && <TimerBox ids={ids} anyOn={lights.some((l) => l.on)} tm={tm} />}
     </div>
   );
 }
 
-function DevicePanel({ id, devices, act, tm }: { id: string; devices: Device[]; act: Act; tm: TimerApi }) {
+function DevicePanel({ id, devices, all, running, act, tm }: { id: string; devices: Device[]; all: Device[]; running: Running | null; act: Act; tm: TimerApi }) {
   const d = devices.find((x) => x.id === id); const [muted, setMuted] = useState<number | null>(null);
   if (!d) return null;
-  if (d.kind === "light" || d.kind === "plug") return <LightsPanel title={d.name} lights={[d]} act={act} tm={tm} />;
+  if (d.kind === "light" || d.kind === "plug") return <LightsPanel title={d.name} lights={[d]} all={all} running={running} act={act} tm={tm} />;
   if (d.kind === "fan") {
     const n = d.speedCount ?? 0, step = stepOf(d), names = SPEEDS(Math.max(1, n));
     return (

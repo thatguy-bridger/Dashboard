@@ -82,7 +82,7 @@ export function resolveOpt(map: Opt, reported: Record<string, unknown>, now: num
 
 type Body = { op?: string; id?: string; ids?: string[]; on?: boolean; pct?: number; k?: number; h?: number; s?: number; level?: number; action?: string; name?: string; cmd?: { type?: string; action?: string; level?: number } };
 /** What a control press means for the state we show, derived from the /api/act body (so every button gets the same treatment). */
-export function overridesFor(body: Body, home?: Pick<Home, "devices"> | null): Record<string, unknown> {
+export function overridesFor(body: Body, home?: Pick<Home, "devices" | "running"> | null): Record<string, unknown> {
   const o: Record<string, unknown> = {};
   const lights = (home?.devices ?? []).filter((d) => d.kind === "light" || d.kind === "plug");
   switch (body.op) {
@@ -91,6 +91,8 @@ export function overridesFor(body: Body, home?: Pick<Home, "devices"> | null): R
     case "brightness": for (const id of body.ids ?? []) { o[`dev:${id}:brightness`] = Math.max(0, Math.min(1, (body.pct ?? 0) / 100)); o[`dev:${id}:on`] = true; } break;
     case "kelvin": if (body.k) for (const id of body.ids ?? (body.id ? [body.id] : [])) { o[`dev:${id}:kelvin`] = body.k; o[`dev:${id}:on`] = true; } break;
     case "color": if (body.h != null && body.s != null) for (const id of body.ids ?? []) { o[`dev:${id}:color`] = [body.h, body.s]; o[`dev:${id}:on`] = true; } break;
+    case "match": for (const id of body.ids ?? []) { if (body.h != null && body.s != null) o[`dev:${id}:color`] = [body.h, body.s]; else if (body.k) o[`dev:${id}:kelvin`] = body.k; if (body.pct != null) o[`dev:${id}:brightness`] = body.pct / 100; o[`dev:${id}:on`] = true; } break;
+    case "stopScene": if (home?.running) o.running = home.running.filter((n) => n !== body.name); break;
     case "fan": if (body.id && body.pct != null) { o[`dev:${body.id}:percentage`] = Math.max(0, Math.min(1, body.pct / 100)); o[`dev:${body.id}:on`] = body.pct > 0; } break;
     case "oscillate": if (body.id) o[`dev:${body.id}:oscillating`] = !!body.on; break;
     case "direction": if (body.id && body.name) o[`dev:${body.id}:direction`] = body.name; break;
@@ -114,12 +116,14 @@ export function applyHome(home: Home | null, map: Opt): Home | null {
   if (!home || !Object.keys(map).length) return home;
   const devices = home.devices.map((d) => {
     const g = (f: string) => map[`dev:${d.id}:${f}`]?.value;
+    // a light shows a color or a white, never both: the one set last wins, and the other one it reported before no longer counts
+    const at = (f: string) => map[`dev:${d.id}:${f}`]?.at ?? -1, tone = at("color") < 0 && at("kelvin") < 0 ? {} : at("kelvin") > at("color") ? { color: undefined } : { kelvin: undefined };
     const col = g("color"), on = g("on"), br = g("brightness"), pc = g("percentage"), kv = g("kelvin"), osc = g("oscillating"), dir = g("direction"), pr = g("preset"), pl = g("playing"), vol = g("volume");
     if ([on, br, pc, kv, osc, dir, pr, pl, vol, col].every((v) => v === undefined)) return d;
     return { ...d, ...(on !== undefined ? { on: !!on } : {}), ...(br !== undefined ? { brightness: br as number } : {}), ...(pc !== undefined ? { percentage: pc as number } : {}), ...(kv !== undefined ? { kelvin: kv as number } : {}), ...(col !== undefined ? { color: col as [number, number] } : {}),
-      ...(osc !== undefined ? { oscillating: !!osc } : {}), ...(dir !== undefined ? { direction: dir as string } : {}), ...(pr !== undefined ? { preset: pr as string } : {}), ...(pl !== undefined ? { playing: !!pl } : {}), ...(vol !== undefined ? { volume: vol as number } : {}) };
+      ...(osc !== undefined ? { oscillating: !!osc } : {}), ...(dir !== undefined ? { direction: dir as string } : {}), ...(pr !== undefined ? { preset: pr as string } : {}), ...(pl !== undefined ? { playing: !!pl } : {}), ...(vol !== undefined ? { volume: vol as number } : {}), ...tone };
   });
-  return { ...home, devices, ...(map.musicLights ? { musicLights: !!map.musicLights.value } : {}), ...(map.away ? { away: !!map.away.value } : {}) };
+  return { ...home, devices, ...(map.running ? { running: map.running.value as string[] } : {}), ...(map.musicLights ? { musicLights: !!map.musicLights.value } : {}), ...(map.away ? { away: !!map.away.value } : {}) };
 }
 export function applyMusic<M extends { playing: boolean; volume?: number }>(m: M | null, map: Opt): M | null {
   if (!m) return m;
@@ -130,7 +134,7 @@ export function applyMusic<M extends { playing: boolean; volume?: number }>(m: M
 export function reportedFor(map: Opt, home: Home | null, music: { playing: boolean; volume?: number } | null): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(map)) {
-    if (k === "musicLights") { if (home) out[k] = home.musicLights; } else if (k === "away") { if (home) out[k] = home.away; }
+    if (k === "musicLights") { if (home) out[k] = home.musicLights; } else if (k === "away") { if (home) out[k] = home.away; } else if (k === "running") { if (home) out[k] = home.running ?? []; }
     else if (k === "music.playing") { if (music) out[k] = music.playing; } else if (k === "music.volume") { if (music?.volume != null) out[k] = music.volume; }
     else if (k.startsWith("dev:")) { const [, id, f] = k.split(":"); const d = home?.devices.find((x) => x.id === id); if (d) { const v = (d as unknown as Record<string, unknown>)[f]; if (v !== undefined) out[k] = v; } }
   }

@@ -40,12 +40,14 @@ test("console: current state for the habits engine (speakers count as on only wh
   assert.deepEqual(currentOf(devs.slice(2)), { "light.led": { on: true }, "media_player.audio": { on: true, level: 0.4 }, "media_player.mini": { on: true, level: 0.2 } });
 });
 
-test("speakers: the group first, then its speakers once each (no second Bedroom)", async () => {
-  const { speakerList } = await import("./console.ts");
-  const m = (id: string, name: string, volume?: number) => ({ id, name, kind: "media" as const, room: "Speakers", on: true, dimmable: false, volume });
-  const all = [m("media_player.bridger_s_speakers", "Bridger's Speakers", 0.3), m("media_player.bedroom_2", "Bedroom"), m("media_player.bedroom", "Bedroom", 0.2), m("media_player.nest_audio_1", "Nest Audio 1", 0.3), m("media_player.nest_mini", "Nest Mini", 0.4)];
-  const out = speakerList(all, [all[0]], ["Nest Audio 1", "Nest Mini", "Bedroom", "Nest Audio 2"]);
-  assert.deepEqual(out.map((d) => d.id), ["media_player.bridger_s_speakers", "media_player.nest_audio_1", "media_player.nest_mini", "media_player.bedroom"]);
+test("speakers: Bridger's Speakers is the main one though Bedroom sorts first, then its speakers once each (no second Bedroom)", async () => {
+  const { speakerRows } = await import("./console.ts");
+  const m = (id: string, name: string, volume?: number) => ({ id: `media_player.${id}`, name, kind: "media" as const, room: "Speakers", on: true, dimmable: false, volume });
+  const all = [m("bedroom_2", "Bedroom"), m("bedroom", "Bedroom", 0.2), m("bridger_s_speakers", "Bridger's Speakers", 0.3), m("den_tv", "Den TV", 0.5), m("nest_audio_1", "Nest Audio 1", 0.3), m("nest_mini", "Nest Mini", 0.4)];
+  const show = (s: ReturnType<typeof speakerRows>) => [s.main?.name, s.members.map((d) => d.id.slice(13)), s.others.map((d) => d.id.slice(13))];
+  assert.deepEqual(show(speakerRows(all, all, ["Nest Audio 1", "Nest Mini", "Bedroom", "Nest Audio 2"])), ["Bridger's Speakers", ["nest_audio_1", "nest_mini", "bedroom"], ["den_tv"]]);
+  assert.deepEqual(show(speakerRows(all, [all[0], all[1]], [])), ["Bridger's Speakers", [], ["bedroom"]], "the main one shows even when only Bedroom is picked");
+  assert.deepEqual(show(speakerRows(all.slice(0, 2), all.slice(0, 2), ["Bedroom"])), [undefined, ["bedroom"], []], "Bedroom never stands in for the group");
 });
 
 test("room levels: nearest cell, between the masters", async () => {
@@ -53,4 +55,13 @@ test("room levels: nearest cell, between the masters", async () => {
   const r = { w: 2, d: 1, cols: 2, rows: 1, speakers: ["A", "B"], at: [], markers: [], spots: [], pin: { x: 0, y: 0 }, grid: [{ master: 0.2, cells: [[0.1, 0.3], [0.3, 0.1]] }, { master: 0.4, cells: [[0.2, 0.6], [0.6, 0.2]] }] };
   assert.deepEqual(roomLevels(r, 0.2, 0.5, 0.3), { A: 0.15, B: 0.45 });
   assert.deepEqual(roomLevels(r, 1.8, 0.5, 0.2), { A: 0.3, B: 0.1 });
+});
+
+test("room balance: with a speaker away the others keep their share and the loudness they had, wherever the pin goes", async () => {
+  const { roomBalance } = await import("./console.ts");
+  const cells = (m: number) => [[m, m * 1.5, m * 0.5], [m * 0.6, m * 0.9, m * 1.5]];
+  const r = { w: 2, d: 1, cols: 2, rows: 1, speakers: ["A", "B", "C"], at: [], markers: [], spots: [], pin: { x: 0, y: 0 }, grid: [0.15, 0.3, 0.5].map((m) => ({ master: m, cells: cells(m) })) };
+  assert.deepEqual(roomBalance(r, 0.2, 0.5, 0.3, ["A", "B", "C"]), { A: 0.3, B: 0.45, C: 0.15 });
+  for (const x of [0.2, 1.8]) { const l = roomBalance(r, x, 0.5, 0.3, ["A", "B"]); assert.ok(Math.abs((l.A + l.B) / 2 - 0.3) <= 0.01, `${x}: ${l.A} ${l.B}`); assert.ok(Math.abs(l.B / l.A - 1.5) < 0.06); }
+  assert.deepEqual(roomBalance(r, 0.2, 0.5, 0, ["A"]), { A: 0 });
 });

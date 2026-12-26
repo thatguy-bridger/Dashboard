@@ -19,9 +19,11 @@ import { EvTags } from "@/components/evtags";
 // "breathes" once when something new takes over. Same glass material as the rail indicator. Reduced motion gets plain fades (see the CSS).
 
 type Size = { w: number; h: number };
+/** Everything in the top bar is this high (--bar in globals.css): the clock, the date, the pill and the small ones beside it. */
+const BAR = 5.6;
 /** Island sizes in units (1 unit = 1% of the shorter screen side, never below 5.4 px): a dot, the calm pill, a main item, and per-kind widths. */
 const KIND_W: Record<string, number> = { music: 50, event: 46, alert: 58, away: 36, mail: 38, journal: 34, car: 36, battery: 38, lights: 32, musiclights: 36 };
-export const islandSize = (main: Activity | null, calm: boolean): Size => (!main ? { w: 4.4, h: 4.4 } : calm ? { w: 42, h: 5.8 } : { w: KIND_W[main.kind] ?? 38, h: 7.4 });
+export const islandSize = (main: Activity | null, calm: boolean): Size => ({ h: BAR, w: !main ? BAR : calm ? 42 : KIND_W[main.kind] ?? 38 });
 
 /** A press helper: a tap, or a long press (~450 ms) that jumps to the page, never both. */
 function usePress(onTap: () => void, onLong: () => void) {
@@ -56,8 +58,7 @@ function usePresence<T extends { id: string }>(items: T[], ms = 380) {
 
 const Eq = ({ on }: { on: boolean }) => <span className={`eq ${on ? "on" : ""}`} aria-hidden><i /><i /><i /></span>;
 
-export function Island({ sel, now, music, events, onPin, onGo, act, control, accent, lyric }: {
-  lyric?: string;
+export function Island({ sel, now, music, events, onPin, onGo, act, control, accent }: {
   sel: IslandSelection; now: number; music: PredMusic | null; events: Ev[];
   onPin: (id: string) => void; onGo: (page: IslandPage) => void; act: (body: Record<string, unknown>) => void; control: (c: Record<string, unknown>) => void; accent: string;
 }) {
@@ -66,9 +67,7 @@ export function Island({ sel, now, music, events, onPin, onGo, act, control, acc
   const [fit, setFit] = useState<{ coreUnits: number; perSide: number } | null>(null);
   const [open, setOpen] = useState(false), [breathe, setBreathe] = useState(false), [touch, setTouch] = useState(0);
   const lastId = useRef<string | null>(null);
-  const lyr = !calm && main?.kind === "music" && music && lyric ? lyric : "";       // the current lyric line, shown inside the music pill only
-  const base = islandSize(main, calm);
-  const size = lyr ? { w: Math.max(base.w, 64), h: 10.4 } : base;
+  const size = islandSize(main, calm);
   useEffect(() => {                                           // measure the header region: only as many satellites as fit, then a smaller pill
     const el = root.current?.parentElement; if (!el || typeof ResizeObserver === "undefined") return;
     const run = () => setFit(fitIsland({ availPx: el.clientWidth, unitPx: Math.max(Math.min(window.innerWidth, window.innerHeight) / 100, 5.4), coreUnits: size.w, maxPerSide: 3 }));
@@ -88,7 +87,7 @@ export function Island({ sel, now, music, events, onPin, onGo, act, control, acc
   const node = !main ? <span className="isl-dot" /> : main.kind === "music" && music ? (
     <div className="isl-row">
       <ArtTile src={music.art ?? null} className="isl-art" />
-      <div className="isl-text"><div className="isl-title fit" style={{ backgroundImage: titleGradient(music.palette, accent) }}>{music.track}</div>{lyr && <div className="isl-lyr">{lyr}</div>}</div>
+      <div className="isl-text"><div className="isl-title fit" style={{ backgroundImage: titleGradient(music.palette, accent) }}>{music.track}</div></div>
       <Eq on={!!music.playing} />
       <button className="isl-btn" aria-label="Play or pause" onClick={(e) => { e.stopPropagation(); control({ action: music.playing ? "pause" : "play" }); setTouch(Date.now()); }} onPointerDown={(e) => e.stopPropagation()}><Icon name={music.playing ? "pause" : "play"} /></button>
       <i className="isl-prog" style={{ transform: `scaleX(${music.duration ? Math.min(1, positionOf(music, now) / music.duration) : 0})` }} />
@@ -109,7 +108,7 @@ export function Island({ sel, now, music, events, onPin, onGo, act, control, acc
   return (
     <div ref={root} className={`isl ${breathe ? "breathe" : ""} ${open ? "open" : ""}`} style={{ ["--isl-tint" as string]: tintBase, ["--isl-tint-rgb" as string]: rgbVar(tintBase) }} data-area="island">
       <div className="isl-sats left">{sideFor(left)}</div>
-      <div className={`isl-core ${main ? "has" : "empty"} ${calm ? "calm" : ""} ${lyr ? "withlyr" : ""} k-${main?.kind ?? "none"}`} data-area="islcore" role="button" tabIndex={0} aria-label={main ? main.label : "Nothing pressing"}
+      <div className={`isl-core ${main ? "has" : "empty"} ${calm ? "calm" : ""} k-${main?.kind ?? "none"}`} data-area="islcore" role="button" tabIndex={0} aria-label={main ? main.label : "Nothing pressing"}
         style={{ ["--iw" as string]: fit ? Math.min(size.w, fit.coreUnits) : size.w, ["--ih" as string]: size.h }} {...press}>
         {layers.map((l) => <div key={l.id} className={`isl-layer ${l.leaving ? "leaving" : ""}`}>{l.leaving ? snap.current.get(l.key) ?? null : node}</div>)}
       </div>

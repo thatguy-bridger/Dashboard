@@ -4,7 +4,7 @@ export type Device = {
   percentage?: number; speedCount?: number; oscillating?: boolean; direction?: string; presets?: string[]; preset?: string;
   playing?: boolean; volume?: number; title?: string; artist?: string;
 };
-export type Home = { configured: boolean; reachable: boolean; devices: Device[]; away: boolean; musicLights: boolean; rooms: string[]; problem?: string };   // problem: why Home Assistant gave no devices, in plain words
+export type Home = { configured: boolean; reachable: boolean; devices: Device[]; away: boolean; musicLights: boolean; rooms: string[]; running?: string[]; problem?: string };   // running: Night, leaving or returning while its script is still at work; problem: why Home Assistant gave no devices, in plain words
 
 const base = () => (process.env.HOME_ASSISTANT_URL ?? "").replace(/\/+$/, "");
 const token = () => process.env.HOME_ASSISTANT_TOKEN ?? "";
@@ -67,7 +67,7 @@ export async function home(): Promise<Home> {
     const on = (id: string) => states.find((s) => s.entity_id === id)?.state === "on";
     const rooms = [...new Set(devices.filter((d) => d.kind === "light" || d.kind === "plug").map((d) => d.room))].sort();
     devices.sort((a, b) => (a.room + a.name).localeCompare(b.room + b.name));
-    return { configured: true, reachable: true, devices, away: states.some((s) => s.entity_id === "scene.home_base_before_leaving") && !states.some((s) => s.entity_id.startsWith("person.") && s.state === "home"), musicLights: on("input_boolean.home_base_music_lights"), rooms };
+    return { configured: true, reachable: true, devices, away: states.some((s) => s.entity_id === "scene.home_base_before_leaving") && !states.some((s) => s.entity_id.startsWith("person.") && s.state === "home"), musicLights: on("input_boolean.home_base_music_lights"), rooms, running: ["night", "leaving", "returning"].filter((n) => on(`script.home_base_${n}`)) };
   } catch (e) { return { ...empty, configured: true, problem: `Home Assistant sent something unreadable (${String((e as Error)?.message ?? e).slice(0, 80)})` }; }
 }
 

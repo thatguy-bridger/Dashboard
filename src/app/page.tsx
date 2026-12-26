@@ -77,7 +77,7 @@ export default function Page() {
   const shownPos = useRef<{ id: string; pos: number; t: number } | null>(null);
   const homeRef = useRef<Home | null>(null);
   const [mockBare, setMockBare] = useState(false);
-  const mockHomeData = useMemo(() => (MOCK ? mockHome(mockBare) : null), [mockBare]);
+  const mockHomeData = useMemo(() => (MOCK ? mockHome(mockBare, typeof location === "undefined" ? {} : { musicLights: new URLSearchParams(location.search).get("ml") === "0" ? false : undefined, running: new URLSearchParams(location.search).get("run")?.split(",") }) : null), [mockBare]);
   const [mockDev] = useState<Partial<DeviceConfig> | null>(() => {      // mock only: ?role=control&view=home&device=locked&name=Kitchen&dim=never
     if (!MOCK || typeof location === "undefined") return null;
     const q = new URLSearchParams(location.search), d: Partial<DeviceConfig> = {};
@@ -172,7 +172,7 @@ export default function Page() {
   useEffect(() => { if (!unlocked || MOCK) return; loadScreen(); return poll(loadScreen, () => (nearSongEnd.current ? 1500 : screenEvery(playingRef.current))); }, [unlocked, loadScreen]);
 
   const nowSec = Math.floor(now / 1000);
-  const data: ScreenData | null = useMemo(() => (MOCK ? (() => { const d = mockData(mockOpts.scenario, nowSec * 1000, mockOpts.long, mockOpts.pulse, mockOpts.lyrics, mockOpts.cycle); return mockOpts.h24 ? { ...d, screen: { ...d.screen, hours24: true } } : d; })() : real), [real, mockOpts, nowSec]);
+  const data: ScreenData | null = useMemo(() => (MOCK ? (() => { const d = mockData(mockOpts.scenario, nowSec * 1000, mockOpts.long, mockOpts.pulse, mockOpts.lyrics, mockOpts.cycle); const light = typeof location !== "undefined" && new URLSearchParams(location.search).get("light") === "1" ? { theme: { dark: false } } : {}; return { ...d, ...light, ...(mockOpts.h24 ? { screen: { ...d.screen, hours24: true } } : {}) }; })() : real), [real, mockOpts, nowSec]);
 
   // ----- the situation -----
   const cfg = data?.screen ?? null;
@@ -361,7 +361,7 @@ export default function Page() {
   const activities = buildActivities({ ...ctx, music }, { takeover, musicLights: !!homeView?.musicLights, lightsOn: homeView ? homeView.devices.filter((d) => (d.kind === "light" || d.kind === "plug") && d.on).length : 0 });
   const sel = selectIsland({ currentPage, activities, now, previous: islandMem.current, pin: islandPin });
   islandMem.current = sel.memory;
-  const islandNode = <Island lyric={undefined /* the pill's line drifted out of time with the song; the Music page keeps its own lyrics */} sel={sel} now={now} music={music} events={viewEvents} accent={theme.accent} control={control} act={(b) => { post(callOpt, b); }}
+  const islandNode = <Island sel={sel} now={now} music={music} events={viewEvents} accent={theme.accent} control={control} act={(b) => { post(callOpt, b); }}
     onPin={(id) => setIslandPin({ id, until: Date.now() + offset + 10000 })} onGo={(page) => pick(page === "weather" || page === "any" ? "today" : (page as RailId))} />;
   const wInfo = welcome?.kind === "welcome" ? welcomeInfo({ now, events: viewEvents, weather: data?.weather ?? null, unread: parseMail(data?.extra?.mail)?.unread ?? 0 }) : null;
   const noSlots = { pills: [], strip: [], badges: {}, peek: null, takeover: null };

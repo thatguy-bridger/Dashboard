@@ -26,6 +26,13 @@ export async function POST(req: Request) {
     case "brightness": if (b.ids?.length && b.pct != null) ok = await call("light", "turn_on", { entity_id: b.ids, brightness_pct: Math.round(b.pct) }); break;
     case "kelvin": { const ids = lightIds(b.ids ?? (b.id ? [b.id] : [])); if (ids.length && Number.isFinite(b.k) && b.k! >= 1000 && b.k! <= 10000) ok = await call("light", "turn_on", { entity_id: ids, color_temp_kelvin: Math.round(b.k!) }); break; }
     case "color": { const ids = lightIds(b.ids ?? []); if (ids.length && Number.isFinite(b.h) && Number.isFinite(b.s) && b.h! >= 0 && b.h! <= 360 && b.s! >= 0 && b.s! <= 100) ok = await call("light", "turn_on", { entity_id: ids, hs_color: [Math.round(b.h!), Math.round(b.s!)] }); break; }          // colour only: brightness is not touched
+    case "match": {                                               // "set all": color and brightness in one go, so the lights don't step through one and then the other
+      const ids = lightIds(b.ids), n = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+      const tone = n(b.h, 0, 360) && n(b.s, 0, 100) ? { hs_color: [b.h, b.s] } : n(b.k, 1000, 10000) ? { color_temp_kelvin: Math.round(b.k!) } : null;
+      if (ids.length && tone && n(b.pct, 1, 100)) ok = await call("light", "turn_on", { entity_id: ids, ...tone, brightness_pct: Math.round(b.pct!) });
+      break;
+    }
+    case "stopScene": if (["night", "leaving", "returning"].includes(b.name ?? "")) ok = await call("script", "turn_off", { entity_id: `script.home_base_${b.name}` }); break;
     case "fan": if (b.id && b.pct != null) ok = b.pct <= 0 ? await call("fan", "turn_off", { entity_id: b.id }) : await call("fan", "set_percentage", { entity_id: b.id, percentage: Math.round(b.pct) }); break;
     case "oscillate": if (b.id) ok = await call("fan", "oscillate", { entity_id: b.id, oscillating: !!b.on }); break;
     case "direction": if (b.id && b.name) ok = await call("fan", "set_direction", { entity_id: b.id, direction: b.name }); break;

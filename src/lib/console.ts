@@ -3,6 +3,7 @@
 import type { Device } from "./ha.ts";
 import { NIGHT, type Current, type Routine } from "./habits.ts";
 import { kelvinToHex, tintFor } from "./color.ts";
+import { isMain, MAIN_SPEAKER, norm } from "./speakers.ts";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -104,21 +105,20 @@ export function moodNow(lights: Device[]): string | null {
 }
 
 
-const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The speakers to show: the ones picked for Home (the group first), then each speaker in the group, once each.
- *  Home Assistant can list one speaker twice (a soundbar as both Cast and its own integration, "Bedroom" and "Bedroom 2"):
- *  same name, one row, the one that answers with a volume. */
-export function speakerList(all: Device[], picked: Device[], members: string[]): Device[] {
-  const media = all.filter((d) => d.kind === "media");
+/** The speakers to show. `main` is Bridger's Speakers, the group, whatever order Home Assistant lists them in and whether or not it was picked ("Bedroom" sorts before it, and
+ *  used to be taken for the group because it came first). `members` are the speakers in it, `others` any other speaker picked for Home. Each speaker once:
+ *  Home Assistant can list one twice (a soundbar as both Cast and its own integration, "Bedroom" and "Bedroom 2"); then it's the one that answers with a volume. */
+export type Speakers = { main: Device | null; members: Device[]; others: Device[] };
+export function speakerRows(all: Device[], picked: Device[], members: string[]): Speakers {
+  const media = all.filter((d) => d.kind === "media"), main = media.find((d) => d.id === MAIN_SPEAKER.id) ?? media.find(isMain) ?? null;
   const pick = (name: string): Device | undefined => {
     const same = media.filter((d) => norm(d.name) === norm(name) || norm(d.name) === norm(name) + "2");
     return same.sort((a, b) => Number(b.volume != null) - Number(a.volume != null) || a.id.length - b.id.length)[0];
   };
-  const out: Device[] = [], seen = new Set<string>();
-  const add = (d?: Device) => { if (!d) return; const k = norm(d.name).replace(/2$/, ""); if (seen.has(k) || seen.has(d.id)) return; seen.add(k); seen.add(d.id); out.push(d); };
-  for (const d of picked) add(d.kind === "media" ? pick(d.name) ?? d : undefined);
-  for (const m of members) add(pick(m));
-  return out;
+  const seen = new Set<string>(main ? [norm(main.name), main.id] : []);
+  const once = (ds: (Device | undefined)[]) => ds.filter((d): d is Device => { if (!d) return false; const k = norm(d.name).replace(/2$/, ""); if (seen.has(k) || seen.has(d.id)) return false; seen.add(k); seen.add(d.id); return true; });
+  const inGroup = once(members.map(pick));
+  return { main, members: inGroup, others: once(picked.map((d) => pick(d.name) ?? d)) };
 }
 
 export type RoomSound = { w: number; d: number; cols: number; rows: number; speakers: string[]; cap?: number;
@@ -149,4 +149,13 @@ export function roomLevels(r: RoomSound, x: number, y: number, master: number): 
     out[n] = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
   });
   return out;
+}
+
+/** The same, for the speakers that are on, at the loudness they have now (`loud`: their average). With one away, the others would otherwise come out a little louder or
+ *  quieter at every spot, and creep up or down as the pin moves around. */
+export function roomBalance(r: RoomSound, x: number, y: number, loud: number, on: string[]): Record<string, number> {
+  const pick = (m: number) => { const all = roomLevels(r, x, y, m), l = on.map((n) => all[n] ?? 0); return { l, mean: l.reduce((a, v) => a + v, 0) / Math.max(1, l.length) }; };
+  let m = loud, now = pick(m);
+  for (let i = 0; i < 6 && now.mean > 0.005 && Math.abs(now.mean - loud) > 0.004; i++) { m = Math.min(1, (m * loud) / now.mean); now = pick(m); }
+  return Object.fromEntries(on.map((n, i) => [n, now.l[i]]));
 }

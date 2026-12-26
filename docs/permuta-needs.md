@@ -173,3 +173,14 @@ music buttons straight to the speaker, and runs the music lights with the same s
 - It only ever touches the lights Permuta last listed in `state:lights`, and reads the rows again right before every light command. If it can't tell whether Permuta is open, it does nothing.
 - It remembers the dashboard PIN (in its own private storage) to read those rows, and forgets it if it's refused.
 - It can't see the queue, so a new song's colour comes a few seconds after the song starts, without the dim beforehand. Music on a phone or headphones isn't on a speaker, so only the old Spotify fallback covers it.
+
+## The room map: what Permuta doesn't send yet
+
+`state:roomsound` has the room's size, the speakers, the chairs and other markers, the saved spots, the pin and the balance grid, which is enough to draw the room. The dashboard draws these
+the plain way, because the row doesn't say:
+
+- which dots were measured, close to a measurement, or a guess (Permuta colors them; here they are all neutral);
+- whether "Keep it even at the pin" is on;
+- which spots were measured with the mic, and which speaker is also the TV's (they have their own icons in Permuta).
+
+Permuta also has no command for "the pin moved". Moving it here changes the speakers' volume, but Permuta isn't told, so after a reload the pin is back where Permuta has it.

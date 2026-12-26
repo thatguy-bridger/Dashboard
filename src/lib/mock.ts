@@ -52,19 +52,19 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
     : {};
   extra.playlists = { items: ["Drive", "Chill", "Youth playlist", "feeling whitney", "unz unz", "CHIP AND DIP", "Nathan's play list"].map((n, i) => ({ id: `p${i}`, uri: `spotify:playlist:p${i}`, name: n, count: 20 + i * 7 })) };
   extra.speakers = { items: [{ name: "Bridger's Speakers" }] };
-  { const cols = 12, rows = 9, at = [{ name: "Nest Audio 1", x: 0.22, y: 3.08 }, { name: "Nest Mini", x: 3.55, y: 3.22 }, { name: "Bedroom", x: 2.14, y: 0.24 }];
+  { const cols = 12, rows = 9, at = [{ name: "Nest Audio 1", x: 0.195, y: 3.12 }, { name: "Nest Mini", x: 3.553, y: 3.216 }, { name: "Bedroom", x: 2.14, y: 0.24 }];
     const cells = (m: number) => Array.from({ length: cols * rows }, (_, k) => { const x = ((k % cols) + 0.5) / cols * 4.63, y = (Math.floor(k / cols) + 0.5) / rows * 3.34;
       const ds = at.map((a) => Math.hypot(a.x - x, a.y - y) + 0.5), mean = ds.reduce((p, q) => p + q, 0) / ds.length; return ds.map((d) => Math.round(Math.min(0.7, m * d / mean) * 1000) / 1000); });
-    extra.roomsound = { w: 4.63, d: 3.34, cols, rows, cap: 0.7, speakers: at.map((a) => a.name), at, pin: { x: 3.43, y: 2.98 },
-      markers: [{ name: "Bed", kind: "bed", x: 2.14, y: 0.5 }, { name: "Desk", kind: "desk", x: 3.33, y: 3.19 }, { name: "Chair 1", kind: "chair", x: 4.44, y: 1.54 }, { name: "Chair 2", kind: "chair", x: 4.35, y: 0.37 }, { name: "Chair 3", kind: "chair", x: 0.24, y: 0.24 }, { name: "Chair 4", kind: "chair", x: 3.43, y: 2.98 }],
-      spots: [{ name: "Bed", x: 1.98, y: 0.15 }, { name: "Desk", x: 3.43, y: 2.98 }, { name: "Open floor", x: 0.44, y: 2.89 }], grid: [0.15, 0.3, 0.5].map((m) => ({ master: m, cells: cells(m) })) }; }
+    extra.roomsound = { w: 4.63, d: 3.34, cols, rows, cap: 0.7, speakers: at.map((a) => a.name), at, pin: { x: 0.497, y: 2.825 },
+      markers: [{ name: "Bed", kind: "bed", x: 2.143, y: 0.537 }, { name: "Desk", kind: "desk", x: 3.33, y: 3.19 }, { name: "Chair 1", kind: "chair", x: 4.44, y: 1.54 }, { name: "Chair 2", kind: "chair", x: 4.35, y: 0.37 }, { name: "Chair 3", kind: "chair", x: 0.24, y: 0.24 }, { name: "Chair 4", kind: "chair", x: 3.552, y: 2.886 }, { name: "Chair 5", kind: "chair", x: 0.497, y: 2.825 }],
+      spots: [{ name: "Bed", x: 1.984, y: 0.15 }, { name: "Chair 4", x: 3.435, y: 2.982 }, { name: "Open floor", x: 0.443, y: 2.89 }, { name: "Chair 2", x: 4.35, y: 0.37 }, { name: "Window", x: 1.5, y: 2 }], grid: [0.15, 0.3, 0.5].map((m) => ({ master: m, cells: cells(m) })) }; }
   const lyricsNext = withLyrics ? { id: "mock2", lines: [[2, "Another song begins to play"], [8, "Soft light on the water"], [14, "Carry me home"]] as [number, string][] } : null;
-  const lights = { on: s !== "idle" && s !== "paused" && s !== "bare", lights: [{ id: "light.bar1", name: "Light bar 1", mode: "art", color: "#e8943a" }, { id: "light.bar2", name: "Light bar 2", mode: "art", color: "#5b6fb5" }, { id: "light.lamp", name: "Desk lamp", mode: "white", color: "#fff1d6" }, { id: "light.x", name: "Hall", mode: "leave", color: "#ffffff" }] };
+  const lights = { on: s !== "idle" && s !== "paused" && s !== "bare", lights: [{ id: "light.bed_bar", name: "Light bar", mode: "art", color: "#e8943a" }, { id: "light.bed_led", name: "LED strip", mode: "art", color: "#5b6fb5" }, { id: "light.bed_lamp", name: "Bedside lamp", mode: "white", color: "#fff1d6" }, { id: "light.liv_a", name: "Floor lamp", mode: "white", color: "#fff1d6" }] };
   const info = s === "takeover" ? [{ id: "garage", zone: "takeover", title: "Garage door has been open for 20 minutes", detail: "Tap to close it from Permuta", icon: "alert", priority: 90 }] : [];
   const dayEvents = [ev("English 11", -170, 50, "#7c8cff"), ev("Seminary", -110, 50, "#ffd60a"), ev("Chemistry", -20, 50, "#b48cff", { location: "Room 214", kind: "school" }), ev("Pre-Calculus", 35, 50, "#7c8cff", { kind: "school" }), ev("US History", 125, 50, "#7c8cff", { kind: "school" }), ev("Basketball practice", 240, 90, "#ff8a65")];
   const hr = new Date(now).getHours();
   return {
-    screen: { widgets: ["clock", "weather", "agenda", "music"], calmAfterSec: 0, pageSec: 6, minDwellSec: 0, ...(pulseMin ? { pulseMin } : {}) }, theme: null,
+    screen: { widgets: ["clock", "weather", "agenda", "music"], homeSpeakers: ["Bridger's Speakers", "Nest Audio 1", "Nest Mini", "Bedroom"], calmAfterSec: 0, pageSec: 6, minDwellSec: 0, ...(pulseMin ? { pulseMin } : {}) }, theme: null,
     agenda: { events: s === "bare" ? [] : (s === "day" || s === "busy" ? dayEvents : events).filter((e) => e.end > sec) },
     music: s === "music" || s === "nightmusic" ? (cycleSec ? cycled(true) : music(true)) : s === "paused" ? music(false) : null,
     lyrics, lyricsNext, lights, info: info as never, extra,
@@ -76,28 +76,29 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
 }
 
 /** Fake Home Assistant state for the control panel preview. */
-export function mockHome(bare = false): Home {
+export function mockHome(bare = false, o: { musicLights?: boolean; running?: string[] } = {}): Home {
   const L = (id: string, name: string, room: string, on: boolean, b: number, extra = {}) => ({ id: `light.${id}`, name, kind: "light" as const, room, on, brightness: b, dimmable: true, ...extra });
   const devices: Home["devices"] = [
-    L("bed_lamp", "Bedside lamp", "Bedroom", true, 0.6, { kelvinRange: [2200, 6500] as [number, number], kelvin: 3000 }), L("bed_bar", "Light bar", "Bedroom", true, 0.9, { supportsColor: true, color: [24, 80] as [number, number] }), L("bed_led", "LED strip", "Bedroom", false, 0.5),
-    L("liv_a", "Floor lamp", "Living room", true, 0.45, { kelvinRange: [2200, 6500] as [number, number], kelvin: 4200 }), L("liv_b", "Ceiling", "Living room", false, 0.8), L("liv_c", "Shelf lights", "Living room", true, 0.3),
+    L("bed_lamp", "Bedside lamp", "Bedroom", true, 0.6, { kelvinRange: [2200, 6500] as [number, number], kelvin: 3000 }), L("bed_bar", "Light bar", "Bedroom", true, 0.9, { supportsColor: true, color: [24, 80] as [number, number] }), L("bed_led", "LED strip", "Bedroom", false, 0.5, { supportsColor: true }),
+    L("liv_a", "Floor lamp", "Living room", true, 0.61, { kelvinRange: [2200, 6500] as [number, number], kelvin: 3030 }), L("liv_b", "Ceiling", "Living room", false, 0.8), L("liv_c", "Shelf lights", "Living room", true, 0.3),
     L("kit_a", "Counter", "Kitchen", true, 1), L("kit_b", "Pendants", "Kitchen", false, 0.7),
     { id: "switch.fairy", name: "Fairy lights", kind: "plug" as const, room: "Bedroom", on: true, dimmable: false },
     { id: "switch.heater", name: "Space heater", kind: "plug" as const, room: "Bedroom", on: false, dimmable: false },
     { id: "fan.bed", name: "Bedroom fan", kind: "fan", room: "Bedroom", on: true, dimmable: false, percentage: 0.66, speedCount: 3, oscillating: true, direction: "forward", presets: ["sleep"] },
-    { id: "media_player.speakers", name: "Bridger's Speakers", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.4, title: "NEW DROP", artist: "Don Toliver" },
+    { id: "media_player.bridger_s_speakers", name: "Bridger's Speakers", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.4, title: "NEW DROP", artist: "Don Toliver" },
     { id: "media_player.nest_audio_1", name: "Nest Audio 1", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.35 },
     { id: "media_player.bedroom", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.3 },
     { id: "media_player.bedroom_2", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: false },
     { id: "media_player.mini", name: "Nest Mini", kind: "media", room: "Speakers", on: false, dimmable: false, playing: false, volume: 0.2 },
   ] as Home["devices"];
-  return { configured: true, reachable: true, devices: bare ? devices.map((d) => ({ ...d, on: false })) : devices, away: false, musicLights: !bare, rooms: ["Bedroom", "Kitchen", "Living room"] };
+  devices.sort((a, b) => (a.room + a.name).localeCompare(b.room + b.name));          // the order the server sends them in (Bedroom before Bridger's Speakers)
+  return { configured: true, reachable: true, devices: bare ? devices.map((d) => ({ ...d, on: false })) : devices, away: false, musicLights: o.musicLights ?? !bare, running: o.running ?? [], rooms: ["Bedroom", "Kitchen", "Living room"] };
 }
 
 /** Four made-up weeks of Home Assistant history for the suggested-routine card: music at about 5:30 PM at 35%, living-room lights at 7,
  *  Night at about 10:40 PM (most nights), the kitchen lights at 7 AM on weekdays. */
 export function mockHabits(now: number): import("./habits").Habits {
-  const ids = ["media_player.speakers", "light.liv_a", "light.liv_c", "script.home_base_night", "light.bed_lamp", "light.bed_bar", "light.kit_a", "light.kit_b"];
+  const ids = ["media_player.bridger_s_speakers", "light.liv_a", "light.liv_c", "script.home_base_night", "light.bed_lamp", "light.bed_bar", "light.kit_a", "light.kit_b"];
   const ev: [number, number, number, number][] = [];
   const at = (k: number, h: number, m: number) => { const d = new Date(now); d.setDate(d.getDate() - k); d.setHours(h, m, 0, 0); return Math.round(d.getTime() / 1000); };
   for (let k = 1; k <= 28; k++) {
