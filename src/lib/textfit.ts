@@ -151,6 +151,7 @@ export function watchFit(root: HTMLElement): () => void {
     if (now === key) return;
     key = now;
     fitAll(root);
+    dispatchEvent(new Event("textfitted"));                              // a name that took an extra line is taller now: the .fitted boxes look again
   };
   const soon = () => { if (timer) return; timer = window.setTimeout(() => { timer = 0; if (!raf) raf = requestAnimationFrame(run); }, 400); };
   const mo = new MutationObserver(soon);

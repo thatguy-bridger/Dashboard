@@ -12,7 +12,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:focus-visible { outline: calc(.5 * var(--u)) solid var(--accent); outline-offset: calc(.3 * var(--u)); }
 
 /* ---- the display ---- */
-.root { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; overflow: hidden; background: var(--bg); }
+.root { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); }
 .backdrop { position: absolute; top: -6%; right: -6%; bottom: -6%; left: -6%; inset: -6%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease, background-image .8s; z-index: 0; }
 .backdrop.on { opacity: .6; } .backdrop.fallback { filter: blur(60px) saturate(1.5); }
 .wash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.66)); pointer-events: none; }
@@ -840,7 +840,7 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .console .card.board { gap: calc(1.2 * var(--u)); padding: calc(1.8 * var(--u)) calc(2 * var(--u)); justify-content: space-between; }
 .board > * { flex: none; }
 .board .bars { flex: 1 0 auto; display: flex; flex-direction: column; gap: calc(.9 * var(--u)); justify-content: space-between; }
-.board .lstack { flex: 1 0 auto; max-height: calc(13 * var(--u)); } .board .lstack.open { max-height: none; }
+.board .lstack { flex: 1 0 auto; }
 .board .lstack > * { flex: 1 0 auto; } .board .gstack, .board .gmember { display: flex; }
 .board .rbar { flex: 1; height: auto; min-height: calc(5.2 * var(--u)); } .board .lstack .pile { display: flex; margin-bottom: calc(1 * var(--u)); } .board .lstack .gmember .rbar { height: auto; min-height: calc(4.6 * var(--u)); }
 .board .lstack .gopen, .board .pile + .setall { margin-bottom: calc(1 * var(--u)); }
@@ -860,3 +860,6 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .console .nextup .nu-go { aspect-ratio: auto; min-width: 0; width: calc(12 * var(--u)); }
 @media (max-height: 440px) { .on-home .foot-row { display: none; } }      /* a phone on its side: the events make way for the controls */
 .hevery .htile { flex-direction: row; align-items: center; justify-content: flex-start; height: calc(8.4 * var(--u)); padding: 0 calc(1.8 * var(--u)); gap: calc(1.4 * var(--u)); } .hevery .hicon { flex: none; font-size: calc(2.8 * var(--u)); } .hevery .htext { flex: 1; min-width: 0; display: flex; flex-direction: column; } .hevery .htitle { font-size: calc(2 * var(--u)); } .hevery .hsub { font-size: calc(1.6 * var(--u)); }
+.board.few > .board-h { flex: 6 0 auto; height: auto; min-height: calc(5 * var(--u)); max-height: calc(8 * var(--u)); } .board.few > .fanrow, .board.few > .plugs { flex: 6 0 auto; max-height: calc(11 * var(--u)); } .board.few > .plugs:last-child { max-height: calc(16 * var(--u)); }
+.board.few .fanrow .groove { display: flex; } .board.few .fanrow .gtrack { flex: 1; min-width: 0; height: auto; min-height: calc(5 * var(--u)); } .board.few .plug { height: auto; min-height: calc(5 * var(--u)); } .board.few .mood { height: auto; }
+.board.few .rname { font-size: calc(3 * var(--u)); } .board.few .rbar .rpct { font-size: calc(2.4 * var(--u)); } .board.few .mood { font-size: calc(1.9 * var(--u)); }

@@ -18,8 +18,10 @@ export function useFitted<T extends HTMLElement>() {
     };
     run();
     const mo = new MutationObserver(run), ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(run);
+    const again = () => { if (over()) run(); };                          // only ever makes it smaller, so the two can't chase each other
+    window.addEventListener("textfitted", again);
     mo.observe(el, { childList: true, subtree: true }); ro?.observe(el); document.fonts?.ready.then(run);
-    return () => { mo.disconnect(); ro?.disconnect(); };
+    return () => { mo.disconnect(); ro?.disconnect(); window.removeEventListener("textfitted", again); };
   }, []);
   return ref;
 }

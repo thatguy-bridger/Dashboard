@@ -90,7 +90,7 @@ function NextUp({ r, habits, now, devices, musicPlaying, act, control }: { r: Ro
           <div className="nu-head"><div className="cap">{shown.later ? `Later · ${fmtTime(shown.at)}` : "Next up"}</div><div className="nu-title fit">{shown.title}</div></div>
         </div>
         <div className="nu-steps">{words.map((w) => <span key={w} className="nu-step">{w}</span>)}</div>
-        <div className="nu-why"><span className="nu-meter" aria-hidden><i style={{ width: `${pct}%` }} /></span><span>{shown.days} of the last {shown.of} days · around {fmtTime(shown.at)}</span></div>
+        <div className="nu-why"><span className="nu-meter" aria-hidden><i style={{ width: `${pct}%` }} /></span><span className="fit">{shown.days} of the last {shown.of} days · around {fmtTime(shown.at)}</span></div>
       </div>
       <div className="nu-side">
         <span className="nu-when">{when}</span>
@@ -179,8 +179,9 @@ function LightsBoard({ lights, fans, act, running, steady, onLights, onDevices }
   const mood = running ? null : moodNow(lights);
   const setAll = (m: Match) => { m.ops.forEach((o) => act(o)); setSaid(matchWords(m) || null); };
   const bar = (ls: Device[], name: string) => <LightBar name={name} lights={ls} act={act} held={ls.some((l) => heldBy(running, l.id))} onHold={(a) => onLights(name, ls.map((l) => l.id), a)} />;
+  const rows = stacks.reduce((n, s) => n + 1 + (s.length > 1 && open.includes(s[0].id) ? s.length : 0), 0);      // when the lights match there are only a few bars: everything grows so the card has no hole
   return (
-    <div className="card board">
+    <div className={`card board ${rows <= 3 ? "few" : ""}`}>
       {running
         ? <div className="holding" role="status"><Icon name={running.stop.op === "musicLights" ? "note" : "moon"} /><div className="holding-t"><b className="fit">{running.title}</b><span className="fit">{running.why}</span></div><button className="chip" onClick={() => act(running.stop)}>Stop</button></div>
         : <div className="board-h" data-row>
