@@ -87,8 +87,8 @@ export function mockHome(bare = false, o: { musicLights?: boolean; running?: str
     { id: "fan.bed", name: "Bedroom fan", kind: "fan", room: "Bedroom", on: true, dimmable: false, percentage: 0.66, speedCount: 3, oscillating: true, direction: "forward", presets: ["sleep"] },
     { id: "media_player.bridger_s_speakers", name: "Bridger's Speakers", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.4, title: "NEW DROP", artist: "Don Toliver" },
     { id: "media_player.nest_audio_1", name: "Nest Audio 1", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.35 },
-    { id: "media_player.bedroom", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.3 },
-    { id: "media_player.bedroom_2", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: false },
+    { id: "media_player.bedroom_3", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: true, volume: 0.3 },
+    { id: "media_player.bedroom_2", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: false, volume: 0.3 },
     { id: "media_player.mini", name: "Nest Mini", kind: "media", room: "Speakers", on: false, dimmable: false, playing: false, volume: 0.2 },
   ] as Home["devices"];
   devices.push({ id: "switch.out4", name: "Outdoor Plug 7C78B27301C2 Plug 4", kind: "plug", room: "Bedroom", on: true, dimmable: false });

@@ -107,13 +107,15 @@ export function moodNow(lights: Device[]): string | null {
 
 /** The speakers to show. `main` is Bridger's Speakers, the group, whatever order Home Assistant lists them in and whether or not it was picked ("Bedroom" sorts before it, and
  *  used to be taken for the group because it came first). `members` are the speakers in it, `others` any other speaker picked for Home. Each speaker once:
- *  Home Assistant can list one twice (a soundbar as both Cast and its own integration, "Bedroom" and "Bedroom 2"); then it's the one that answers with a volume. */
+ *  Home Assistant can list one twice (a soundbar as both Cast and its own integration, "Bedroom" and "Bedroom 2"); then it's the one the music is on
+ *  (both can report a volume, but moving the idle one doesn't hold), else the one with a song, else the one that answers with a volume. */
 export type Speakers = { main: Device | null; members: Device[]; others: Device[] };
 export function speakerRows(all: Device[], picked: Device[], members: string[]): Speakers {
   const media = all.filter((d) => d.kind === "media"), main = media.find((d) => d.id === MAIN_SPEAKER.id) ?? media.find(isMain) ?? null;
   const pick = (name: string): Device | undefined => {
     const same = media.filter((d) => norm(d.name) === norm(name) || norm(d.name) === norm(name) + "2");
-    return same.sort((a, b) => Number(b.volume != null) - Number(a.volume != null) || a.id.length - b.id.length)[0];
+    const rank = (d: Device) => (d.volume != null ? 1 : 0) + (d.volume != null && d.title ? 2 : 0) + (d.volume != null && d.playing ? 4 : 0);
+    return same.sort((a, b) => rank(b) - rank(a) || a.id.length - b.id.length)[0];
   };
   const seen = new Set<string>(main ? [norm(main.name), main.id] : []);
   const once = (ds: (Device | undefined)[]) => ds.filter((d): d is Device => { if (!d) return false; const k = norm(d.name).replace(/2$/, ""); if (seen.has(k) || seen.has(d.id)) return false; seen.add(k); seen.add(d.id); return true; });

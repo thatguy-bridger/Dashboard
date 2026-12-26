@@ -50,6 +50,15 @@ test("speakers: Bridger's Speakers is the main one though Bedroom sorts first, t
   assert.deepEqual(show(speakerRows(all.slice(0, 2), all.slice(0, 2), ["Bedroom"])), [undefined, ["bedroom"], []], "Bedroom never stands in for the group");
 });
 
+test("speakers: of two Bedrooms that both report a volume, the one the music is on gets the slider", async () => {
+  const { speakerRows } = await import("./console.ts");
+  const m = (id: string, o: object) => ({ id: `media_player.${id}`, name: "Bedroom", kind: "media" as const, room: "Speakers", on: true, dimmable: false, ...o });
+  const got = (...all: ReturnType<typeof m>[]) => speakerRows(all, all.slice(0, 1), ["Bedroom"]).members.map((d) => d.id.slice(13));
+  assert.deepEqual(got(m("bedroom_2", { volume: 0.28, playing: false }), m("bedroom_3", { volume: 0.279, playing: true })), ["bedroom_3"]);
+  assert.deepEqual(got(m("bedroom_2", { volume: 0.28 }), m("bedroom_3", { volume: 0.279, playing: false, title: "A song" })), ["bedroom_3"], "paused: still the one with the song");
+  assert.deepEqual(got(m("bedroom_2", { volume: 0.28 }), m("bedroom_3", { playing: true })), ["bedroom_2"], "no volume to move: the other one");
+});
+
 test("room levels: nearest cell, between the masters", async () => {
   const { roomLevels } = await import("./console.ts");
   const r = { w: 2, d: 1, cols: 2, rows: 1, speakers: ["A", "B"], at: [], markers: [], spots: [], pin: { x: 0, y: 0 }, grid: [{ master: 0.2, cells: [[0.1, 0.3], [0.3, 0.1]] }, { master: 0.4, cells: [[0.2, 0.6], [0.6, 0.2]] }] };
