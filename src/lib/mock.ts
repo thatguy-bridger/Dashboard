@@ -76,7 +76,7 @@ export function mockData(s: Scenario, now: number, long: boolean, pulseMin?: num
 }
 
 /** Fake Home Assistant state for the control panel preview. */
-export function mockHome(bare = false, o: { musicLights?: boolean; running?: string[] } = {}): Home {
+export function mockHome(bare = false, o: { musicLights?: boolean; running?: string[]; many?: boolean } = {}): Home {
   const L = (id: string, name: string, room: string, on: boolean, b: number, extra = {}) => ({ id: `light.${id}`, name, kind: "light" as const, room, on, brightness: b, dimmable: true, ...extra });
   const devices: Home["devices"] = [
     L("bed_lamp", "Bedside lamp", "Bedroom", true, 0.6, { kelvinRange: [2200, 6500] as [number, number], kelvin: 3000 }), L("bed_bar", "Light bar", "Bedroom", true, 0.9, { supportsColor: true, color: [24, 80] as [number, number] }), L("bed_led", "LED strip", "Bedroom", false, 0.5, { supportsColor: true }),
@@ -91,6 +91,8 @@ export function mockHome(bare = false, o: { musicLights?: boolean; running?: str
     { id: "media_player.bedroom_2", name: "Bedroom", kind: "media", room: "Speakers", on: true, dimmable: false, playing: false },
     { id: "media_player.mini", name: "Nest Mini", kind: "media", room: "Speakers", on: false, dimmable: false, playing: false, volume: 0.2 },
   ] as Home["devices"];
+  devices.push({ id: "switch.out4", name: "Outdoor Plug 7C78B27301C2 Plug 4", kind: "plug", room: "Bedroom", on: true, dimmable: false });
+  if (o.many) devices.push(...[0.2, 0.45, 0.75].map((b, i) => L(`more_${i}`, `Room Light ${i + 5}`, "Living room", true, b, { supportsColor: true, color: [i * 90, 80] as [number, number] })), ...[5, 6].map((n) => ({ id: `switch.out${n}`, name: `Outdoor Plug 7C78B27301C2 Plug ${n}`, kind: "plug" as const, room: "Bedroom", on: false, dimmable: false })));      // a full house, to check that Home still fits
   devices.sort((a, b) => (a.room + a.name).localeCompare(b.room + b.name));          // the order the server sends them in (Bedroom before Bridger's Speakers)
   return { configured: true, reachable: true, devices: bare ? devices.map((d) => ({ ...d, on: false })) : devices, away: false, musicLights: o.musicLights ?? !bare, running: o.running ?? [], rooms: ["Bedroom", "Kitchen", "Living room"] };
 }

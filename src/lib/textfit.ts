@@ -22,9 +22,19 @@ type State = { el: El; size: number; clamp: number; single: boolean };
 
 const SKIP = ".layer.leaving, .lyrics, .lyricline, .fit-text, [data-nofit]";
 
+/** Half a pixel too wide is enough for the browser to swap the last word for "…", but scrollWidth is rounded and hides it: measure the words themselves. */
+function overByHair(el: El): boolean {
+  const cs = getComputedStyle(el);
+  if (cs.whiteSpace !== "nowrap" || cs.textOverflow !== "ellipsis" || !el.offsetWidth) return false;
+  const r = document.createRange(); r.selectNodeContents(el);
+  const box = el.getBoundingClientRect(), scale = box.width / el.offsetWidth || 1, pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  return r.getBoundingClientRect().width > box.width - pad * scale + 0.05;
+}
+
 /** Is this element's own text cut off (wider or taller than its box)? */
 export function clipped(el: El): boolean {
   if (el.scrollWidth > el.clientWidth + 1) return true;
+  if (overByHair(el)) return true;
   if (el.scrollHeight <= el.clientHeight + 1) return false;
   const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
   return el.scrollHeight > el.clientHeight + Math.max(2, lh * 0.35);      // a descender or a dot poking out by a pixel or two isn't a lost line
@@ -137,7 +147,7 @@ export function watchFit(root: HTMLElement): () => void {
   let key = "", timer = 0, raf = 0;
   const run = () => {
     raf = 0;
-    const now = `${innerWidth}x${innerHeight}|` + [...root.querySelectorAll<El>(FIT_TARGETS)].map((e) => e.textContent).join("\u0001");
+    const now = `${innerWidth}x${innerHeight}|${[...root.querySelectorAll<El>(".fitted")].map((e) => e.style.getPropertyValue("--fit")).join()}|` + [...root.querySelectorAll<El>(FIT_TARGETS)].map((e) => e.textContent).join("\u0001");
     if (now === key) return;
     key = now;
     fitAll(root);
@@ -145,8 +155,8 @@ export function watchFit(root: HTMLElement): () => void {
   const soon = () => { if (timer) return; timer = window.setTimeout(() => { timer = 0; if (!raf) raf = requestAnimationFrame(run); }, 400); };
   const mo = new MutationObserver(soon);
   mo.observe(root, { childList: true, characterData: true, subtree: true });
-  addEventListener("resize", soon);
+  addEventListener("resize", soon); addEventListener("fitscale", soon);
   document.fonts?.ready.then(() => { key = ""; soon(); });
   soon();
-  return () => { mo.disconnect(); removeEventListener("resize", soon); clearTimeout(timer); cancelAnimationFrame(raf); };
+  return () => { mo.disconnect(); removeEventListener("resize", soon); removeEventListener("fitscale", soon); clearTimeout(timer); cancelAnimationFrame(raf); };
 }

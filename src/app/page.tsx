@@ -77,7 +77,7 @@ export default function Page() {
   const shownPos = useRef<{ id: string; pos: number; t: number } | null>(null);
   const homeRef = useRef<Home | null>(null);
   const [mockBare, setMockBare] = useState(false);
-  const mockHomeData = useMemo(() => (MOCK ? mockHome(mockBare, typeof location === "undefined" ? {} : { musicLights: new URLSearchParams(location.search).get("ml") === "0" ? false : undefined, running: new URLSearchParams(location.search).get("run")?.split(",") }) : null), [mockBare]);
+  const mockHomeData = useMemo(() => (MOCK ? mockHome(mockBare, typeof location === "undefined" ? {} : { musicLights: new URLSearchParams(location.search).get("ml") === "0" ? false : undefined, running: new URLSearchParams(location.search).get("run")?.split(","), many: new URLSearchParams(location.search).get("many") === "1" }) : null), [mockBare]);
   const [mockDev] = useState<Partial<DeviceConfig> | null>(() => {      // mock only: ?role=control&view=home&device=locked&name=Kitchen&dim=never
     if (!MOCK || typeof location === "undefined") return null;
     const q = new URLSearchParams(location.search), d: Partial<DeviceConfig> = {};
@@ -325,7 +325,7 @@ export default function Page() {
   const [lightsPopUntil, setLightsPopUntil] = useState(0);
   useEffect(() => { if (prevLightsKey.current !== null && lightsKey && lightsKey !== prevLightsKey.current) setLightsPopUntil(Date.now() + 6000); prevLightsKey.current = lightsKey; }, [lightsKey]);
   useEffect(() => { if (!lightsPopUntil) return; const t = setTimeout(() => setLightsPopUntil(0), Math.max(0, lightsPopUntil - Date.now()) + 60); return () => clearTimeout(t); }, [lightsPopUntil]);
-  const lightsBar = lightChips && (shownScene === "music" || lightsPopUntil > 0) ? <LightsBar key={shownScene === "music" ? "steady" : String(lightsPopUntil)} lights={data?.lights} palette={music?.palette} popup={shownScene !== "music"} /> : null;
+  const lightsBar = lightChips && viewKey !== "page:home" && (shownScene === "music" || lightsPopUntil > 0) ? <LightsBar key={shownScene === "music" ? "steady" : String(lightsPopUntil)} lights={data?.lights} palette={music?.palette} popup={shownScene !== "music"} /> : null;
 
   if (!mounted || (!MOCK && !api.checked)) return null;
   if (!unlocked) return <PinPad unlock={api.unlock} />;
@@ -377,7 +377,7 @@ export default function Page() {
     </div>
   );
   return (
-    <div className={`root ${railHidden ? "norail" : ""}`} onPointerDownCapture={() => { setAwakeUntil(now + 60000); interactingRef.current = true; setTimeout(() => { interactingRef.current = false; }, 5000); setPin((p) => (p && !p.locked && p.until > Date.now() + offset ? { ...p, until: Date.now() + offset + (p.key === "page:home" ? 120000 : 60000) } : p)); }}>
+    <div className={`root ${railHidden ? "norail" : ""} ${viewKey === "page:home" ? "on-home" : ""}`} onPointerDownCapture={() => { setAwakeUntil(now + 60000); interactingRef.current = true; setTimeout(() => { interactingRef.current = false; }, 5000); setPin((p) => (p && !p.locked && p.until > Date.now() + offset ? { ...p, until: Date.now() + offset + (p.key === "page:home" ? 120000 : 60000) } : p)); }}>
       <div className="tint" />
       <div className={`backdrop ${backdropOn ? "on" : ""} ${colors?.soft ? "" : "fallback"}`} style={backdropOn ? { backgroundImage: `url("${colors?.soft ?? art}")` } : undefined} />
       <div className="wash" style={{ opacity: 0.6 }} />

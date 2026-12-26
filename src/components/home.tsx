@@ -2,6 +2,7 @@
 import { homeSpeaker, isMain } from "@/lib/speakers";
 import { heldBy, matchAll, matchWords, runningScene, type Running } from "@/lib/lightstacks";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Device, Home } from "@/lib/ha";
 import { hsToHex, hsToPicker, pickerToHs, rgbVar, SWATCHES, tintFor } from "@/lib/color";
 import { placePopover, type Rect } from "@/lib/popover";
@@ -13,8 +14,10 @@ import { GlassGroup } from "./glass";
 import { cancelPlan, liveTimers, startTimers, timerOf, TIMER_CHOICES, type Timers } from "@/lib/timer";
 import { fmtClock, fmtTime } from "@/lib/format";
 import { Console } from "./console";
+import { useFitted } from "./fitted";
+import { plainName } from "@/lib/console";
 
-// The Home page: a normal page in the same frame (rail, header, tokens, motion). Scenes on top, then rooms as quiet sections of tiles.
+// The Home page: a normal page in the same frame (rail, header, tokens, motion). It never scrolls: the console fills the space, and "Every device" is its own view with the rooms as sections of tiles.
 // A tile: TAP toggles, DRAG across it sets the level (the fill follows the finger), HOLD opens that device's detail popover. All of it is optimistic.
 
 type Act = (body: Record<string, unknown>, final?: boolean) => void;
@@ -124,7 +127,7 @@ export function HomePage(p: SceneProps) {
   const { home, call, reloadHome } = p;
   const [act, steady] = useSteady(useAct(call, reloadHome));
   const tm = useTimers(call, p.now);
-  const [pop, setPop] = useState<Pop | null>(null);
+  const [pop, setPop] = useState<Pop | null>(null), [every, setEvery] = useState(false);
   const vis = p.data?.screen?.visibleSpeakers, homePick = p.data?.screen?.homeSpeakers;
   const devices = useMemo(() => (home?.devices ?? []).filter((d) => d.kind !== "display" && (d.kind !== "media" || homeSpeaker(d.id, d.name, homePick, vis))), [home, vis, homePick]);
   const lights = devices.filter((d) => d.kind === "light" || d.kind === "plug");
@@ -140,9 +143,8 @@ export function HomePage(p: SceneProps) {
   );
   return (
     <div className="sc home" onClick={(e) => e.stopPropagation()}>
-      <div className="hscroll">
-        <Console {...p} devices={devices} lights={lights} act={act} running={running} steady={steady} onLights={(title, ids, anchor) => setPop({ kind: "lights", title, ids, anchor })} />
-        <div className="hdevices cap">Every device</div>
+      {!every && <Console {...p} devices={devices} lights={lights} act={act} running={running} steady={steady} onLights={(title, ids, anchor) => setPop({ kind: "lights", title, ids, anchor })} onDevices={() => setEvery(true)} />}
+      {every && <EveryDevice onBack={() => setEvery(false)}>
         {roomNames.map((room) => {
           const ds = devices.filter((d) => d.room === room).sort((a, b) => Number(isMain(b)) - Number(isMain(a))), ls = ds.filter((d) => d.kind === "light" || d.kind === "plug"), on = ls.filter((l) => l.on).length, held = ls.some((l) => heldBy(running, l.id));
           return (
@@ -152,7 +154,7 @@ export function HomePage(p: SceneProps) {
               <div className="htiles">
                 {ds.map((d) => {
                   const x = describe(d);
-                  return <Tile key={d.id} icon={x.icon} title={d.name} sub={x.sub} lit={x.lit} held={d.kind === "light" && heldBy(running, d.id)} badge={badgeOf(tm, [d.id])} tint={d.kind === "light" ? tintFor(d) : undefined} level={x.level}
+                  return <Tile key={d.id} icon={x.icon} title={plainName(d.name)} sub={x.sub} lit={x.lit} held={d.kind === "light" && heldBy(running, d.id)} badge={badgeOf(tm, [d.id])} tint={d.kind === "light" ? tintFor(d) : undefined} level={x.level}
                     onTap={() => d.kind === "media" ? act({ op: "media", id: d.id, action: d.playing ? "pause" : "play" }) : act({ op: "toggle", id: d.id, on: !d.on })}
                     onLevel={x.level == null ? undefined : (v, f) => d.kind === "fan" ? act({ op: "fan", id: d.id, pct: Math.round((d.speedCount ? Math.round(v * d.speedCount) / d.speedCount : v) * 100) }, f) : d.kind === "media" ? act({ op: "volume", id: d.id, level: v }, f) : act({ op: "brightness", ids: [d.id], pct: Math.max(1, v * 100) }, f)}
                     onHold={(anchor) => setPop({ kind: "device", id: d.id, anchor })} />;
@@ -162,7 +164,7 @@ export function HomePage(p: SceneProps) {
           );
         })}
         {!roomNames.length && <div className="card"><div className="small">No devices found. Home Assistant may not be answering.</div></div>}
-      </div>
+      </EveryDevice>}
       {pop && <Popover anchor={pop.anchor} onClose={() => setPop(null)}>
         {pop.kind === "device" && <DevicePanel id={pop.id} devices={devices} all={bulbs} running={running} act={act} tm={tm} />}
         {pop.kind === "room" && <LightsPanel title={pop.room} all={bulbs} running={running} lights={devices.filter((d) => d.room === pop.room && (d.kind === "light" || d.kind === "plug"))} act={act} tm={tm} />}
@@ -170,6 +172,12 @@ export function HomePage(p: SceneProps) {
       </Popover>}
     </div>
   );
+}
+
+/** Every device, by room, on one page that fits. */
+function EveryDevice({ onBack, children }: { onBack: () => void; children: React.ReactNode }) {
+  const box = useFitted<HTMLDivElement>();
+  return <div ref={box} className="hevery fitted"><div className="hevery-h"><button className="chip" onClick={onBack}>Back</button><div className="ptitle">Every device</div></div>{children}</div>;
 }
 
 function RoomHeader({ name, sub, onToggle, toggleLabel, onHold, canHold, held: paused }: { held: boolean; name: string; sub: string; onToggle?: () => void; toggleLabel: string; onHold: (a: Rect) => void; canHold: boolean }) {
@@ -185,7 +193,7 @@ function RoomHeader({ name, sub, onToggle, toggleLabel, onHold, canHold, held: p
 
 // ---------- the detail popover (anchored to the tile, not full-screen) ----------
 function Popover({ anchor, onClose, children }: { anchor: Rect; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useFitted<HTMLDivElement>();
   const [pos, setPos] = useState({ x: anchor.x, y: anchor.y + anchor.h + 10, side: "below" as string });
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
@@ -193,11 +201,10 @@ function Popover({ anchor, onClose, children }: { anchor: Rect; onClose: () => v
     place(); const ro = new ResizeObserver(place); ro.observe(el); return () => ro.disconnect();
   }, [anchor]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  return (
-    <div className="popscrim" onPointerDown={onClose}>
-      <div ref={ref} className={`popover ${pos.side}`} style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>{children}</div>
-    </div>
-  );
+  return createPortal(                                                       // on the page itself: inside the animated layer, "fixed" would count from the layer's corner and land off target
+    <div className="popscrim" onPointerDown={onClose} onClick={(e) => e.stopPropagation()}>
+      <div ref={ref} className={`popover fitted ${pos.side}`} style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>{children}</div>
+    </div>, document.body);
 }
 
 export function Slider({ label, value, onChange, tone }: { label: string; value: number; onChange: (v: number, final: boolean) => void; tone?: string }) {

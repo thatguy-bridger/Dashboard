@@ -159,3 +159,9 @@ export function roomBalance(r: RoomSound, x: number, y: number, loud: number, on
   for (let i = 0; i < 6 && now.mean > 0.005 && Math.abs(now.mean - loud) > 0.004; i++) { m = Math.min(1, (m * loud) / now.mean); now = pick(m); }
   return Object.fromEntries(on.map((n, i) => [n, now.l[i]]));
 }
+
+/** A device's name without the serial number in it: "Outdoor Plug 7C78B27301C2 Plug 4" is "Outdoor Plug 4". */
+export function plainName(name: string): string {
+  const w = name.split(/\s+/).filter((x) => !(/^[0-9A-F]{8,}$/i.test(x) && /\d/.test(x)));
+  return w.filter((x, i) => i === 0 || x.toLowerCase() !== w[i - 1].toLowerCase()).join(" ") || name;
+}

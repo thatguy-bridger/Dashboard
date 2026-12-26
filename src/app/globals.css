@@ -1,5 +1,5 @@
 :root {
-  --u: max(1vmin, 5.4px);   /* the one sizing unit: everything is a multiple of this */
+  --u0: max(1vmin, 5.4px); --u: var(--u0);   /* the one sizing unit: everything is a multiple of this */
   --nf-text: var(--nf-text-a); --nf-num: var(--nf-num-a);
   --accent: #7c8cff; --font: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; --rs: 1;
   --fg: #fff; --fg2: rgba(255,255,255,.62); --fg3: rgba(255,255,255,.4); --bg: #000; --on-accent: #000;
@@ -323,7 +323,7 @@ body { font-weight: 500; font-variant-numeric: normal; }
 @media (prefers-reduced-motion: reduce) { .gi-trail { display: none; } .railitem, .steps.glass button { transition: none; } }
 
 /* ===== the Home page ===== */
-.sc.home { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; } .hscroll { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; overflow-y: auto; padding: 0 calc(1 * var(--u)) calc(4 * var(--u)) 0; scrollbar-width: none; } .hscroll::-webkit-scrollbar { display: none; }
+.sc.home { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; }
 .hscenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(2 * var(--u)); }
 .hroom { margin-top: calc(4 * var(--u)); } .hroom-h { display: flex; align-items: center; gap: calc(2 * var(--u)); margin-bottom: calc(1.6 * var(--u)); padding: calc(.4 * var(--u)) calc(.6 * var(--u)); touch-action: pan-y; user-select: none; }
 .htiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(26 * var(--u)), 1fr)); gap: calc(2 * var(--u)); }
@@ -706,7 +706,6 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .ccol { display: flex; flex-direction: column; gap: calc(2 * var(--u)); min-width: 0; }
 .console .card { padding: calc(2.6 * var(--u)) calc(2.8 * var(--u)); }
 .chip.ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); color: var(--fg2); }
-.hdevices { margin: calc(4.4 * var(--u)) 0 calc(-1.6 * var(--u)) calc(.6 * var(--u)); }
 
 /* Next up */
 .nextup { position: relative; display: flex; flex-direction: column; gap: calc(1.8 * var(--u)); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%), linear-gradient(180deg, rgba(255,255,255,var(--glass-a)), rgba(255,255,255,var(--glass-b))); transition: opacity .4s var(--ease-soft), transform .4s var(--ease-soft); }
@@ -760,7 +759,6 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .rbar .rname { position: relative; flex: 1; min-width: 0; font-size: calc(2.3 * var(--u)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rbar .rsub { position: relative; flex: none; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: calc(1.8 * var(--u)); color: var(--fg2); }
 .rbar:not(.lit) .rname { color: var(--fg2); }
-.moods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(.9 * var(--u)); }
 .mood { display: flex; align-items: center; justify-content: center; gap: calc(.8 * var(--u)); padding: calc(1.3 * var(--u)) calc(.6 * var(--u)); border-radius: calc(1.6 * var(--u)); background: rgba(255,255,255,.07); font-size: calc(1.8 * var(--u)); font-weight: 600; color: var(--fg2); min-width: 0; }
 .mood-dot { flex: none; width: calc(1.8 * var(--u)); height: calc(1.8 * var(--u)); border-radius: 50%; background: var(--mc); opacity: var(--mo); box-shadow: 0 0 calc(1.2 * var(--u)) var(--mc); }
 .mood.on { background: color-mix(in srgb, var(--mc) 22%, rgba(255,255,255,.08)); color: var(--fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 50%, transparent); }
@@ -773,7 +771,6 @@ body { font-weight: 500; font-variant-numeric: normal; }
 @media (prefers-reduced-motion: reduce) { .rbar, .rbar .rglow, .groove .gfill, .nextup { transition: none; } }
 
 .deck-title.linkish { all: unset; display: block; cursor: pointer; font-size: calc(2.7 * var(--u)); font-weight: 600; line-height: 1.15; white-space: nowrap; } .deck-title.linkish:active { opacity: .7; }
-.board-sub { margin-top: calc(.6 * var(--u)); }
 .plugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(20 * var(--u)), 1fr)); gap: calc(1 * var(--u)); }
 .plug { all: unset; cursor: pointer; display: flex; align-items: center; gap: calc(1 * var(--u)); padding: calc(1.3 * var(--u)) calc(1.6 * var(--u)); border-radius: calc(1.4 * var(--u)); background: rgba(255,255,255,.06); color: var(--fg2); font-size: calc(1.8 * var(--u)); min-width: 0; }
 .plug .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .plug .small { color: var(--fg3); }
@@ -816,10 +813,10 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .offline.head { flex: 1; min-height: calc(4.8 * var(--u)); }
 
 /* the room (src/components/roommap.tsx): Permuta's drawing, in the room's own shape. The ratio comes from the floor's padding, so it can't stretch; on a wide screen it stays low enough to be seen whole */
-.console .card.roommap { padding: calc(1 * var(--u)) calc(2.8 * var(--u)) calc(2.4 * var(--u)); }
-.rm-wrap { position: relative; margin: 0 auto; max-width: calc(41 * var(--ratio) * var(--u)); padding-top: calc(2.6 * var(--u)); }
+.console .card.roommap { flex: 1 0 auto; display: flex; flex-direction: column; padding: calc(1 * var(--u)) calc(1.4 * var(--u)) calc(2 * var(--u)); }
+.rm-wrap { position: relative; flex: 1 1 0; min-height: calc(21 * var(--u)); padding: calc(2.4 * var(--u)) calc(2 * var(--u)) 0; display: flex; flex-direction: column; justify-content: center; } .rm-fit { position: relative; flex: none; margin: 0 auto; } .rm-floor { height: 100%; }
 .rm-len { position: absolute; font-family: var(--font-num); font-size: calc(1.5 * var(--u)); font-weight: 500; line-height: 1; color: var(--fg3); white-space: nowrap; }
-.rm-len.top { top: calc(.6 * var(--u)); left: 50%; transform: translateX(-50%); } .rm-len.left { top: calc(50% + 1.3 * var(--u)); left: calc(-1.4 * var(--u)); width: 0; height: 0; } .rm-len.left i { position: absolute; font-style: normal; transform: translate(-50%, -50%) rotate(-90deg); }
+.rm-len.top { top: calc(-2 * var(--u)); left: 50%; transform: translateX(-50%); } .rm-len.left { top: calc(50% + 1.3 * var(--u)); left: calc(-1.4 * var(--u)); width: 0; height: 0; } .rm-len.left i { position: absolute; font-style: normal; transform: translate(-50%, -50%) rotate(-90deg); }
 .rm-floor { position: relative; border-radius: calc(1.7 * var(--u)); background: rgba(var(--fg-rgb), .045); box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .22); touch-action: none; cursor: pointer; outline: none; }
 .rm-floor:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .22), 0 0 0 calc(.4 * var(--u)) rgba(var(--accent-rgb), .6); }
 .rm-draw { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; } .rm-dot { fill: rgba(var(--fg-rgb), .2); } .rm-line { stroke: rgba(var(--accent-rgb), .12); stroke-width: 1; } .rm-line.on { stroke: rgba(var(--accent-rgb), .34); }
@@ -833,3 +830,33 @@ body { font-weight: 500; font-variant-numeric: normal; }
 .rm-pin.on { width: calc(4.3 * var(--u)); height: calc(4.3 * var(--u)); } .rm-floor.moving .rm-pin { transform: translate(-50%, -50%) scale(1.12); }
 .roommap.off .rm-floor { cursor: default; } .roommap.off .rm-pin { opacity: .55; } .rm-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: calc(1 * var(--u)) calc(1.8 * var(--u)); border-radius: 99px; background: rgba(var(--bg-rgb), .85); color: var(--fg2); font-size: calc(1.8 * var(--u)); font-weight: 600; white-space: nowrap; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .rm-pin, .rm-level { transition: none; } }
+
+/* ===== Home never scrolls: both columns fill the same height, so they always end on the same line. The room and the light bars take what's left over; if it still doesn't fit,
+   components/fitted.tsx sets --fit and everything in the box gets smaller together. Scrolling is only the last resort, past half size. ===== */
+.fitted { --u: calc(var(--u0) * var(--fit, 1)); } .fitted[data-tight="1"] { overflow-y: auto; scrollbar-width: none; }
+.console { position: absolute; top: 0; right: 0; bottom: 0; left: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); gap: calc(1.8 * var(--u)); }
+.ccol { min-height: 0; gap: calc(1.8 * var(--u)); } .ccol > * { flex: none; } .ccol > :last-child { flex: 1 0 auto; }
+.quick .qbtn { height: calc(6.4 * var(--u)); }
+.console .card.board { gap: calc(1.2 * var(--u)); padding: calc(1.8 * var(--u)) calc(2 * var(--u)); justify-content: space-between; }
+.board > * { flex: none; }
+.board .bars { flex: 1 0 auto; display: flex; flex-direction: column; gap: calc(.9 * var(--u)); justify-content: space-between; }
+.board .lstack { flex: 1 0 auto; max-height: calc(13 * var(--u)); } .board .lstack.open { max-height: none; }
+.board .lstack > * { flex: 1 0 auto; } .board .gstack, .board .gmember { display: flex; }
+.board .rbar { flex: 1; height: auto; min-height: calc(5.2 * var(--u)); } .board .lstack .pile { display: flex; margin-bottom: calc(1 * var(--u)); } .board .lstack .gmember .rbar { height: auto; min-height: calc(4.6 * var(--u)); }
+.board .lstack .gopen, .board .pile + .setall { margin-bottom: calc(1 * var(--u)); }
+.board-h { display: flex; align-items: stretch; gap: calc(.8 * var(--u)); } .board-h .mood { flex: 1 1 auto; white-space: nowrap; padding: 0 calc(1 * var(--u)); min-width: auto; } .board-h, .board .holding { height: calc(5 * var(--u)); }
+.mood.more { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
+.board .holding { padding: 0 calc(.8 * var(--u)) 0 calc(1.6 * var(--u)); border-radius: calc(1.6 * var(--u)); } .board .holding-t { font-size: calc(1.5 * var(--u)); line-height: 1.2; } .board .holding-t b { font-size: calc(1.9 * var(--u)); } .board .holding .chip { padding: calc(.7 * var(--u)) calc(2 * var(--u)); font-size: calc(1.8 * var(--u)); }
+.board .fanrow .gtrack { height: calc(5 * var(--u)); }
+.board .plugs { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(.8 * var(--u)); }
+.board .plug { padding: 0 calc(1.2 * var(--u)); height: calc(5 * var(--u)); gap: calc(.8 * var(--u)); font-size: calc(1.7 * var(--u)); font-weight: 600; } .plug > svg { flex: none; }
+.ptext { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; } .plug .pname { flex: none; } .pstate { font-size: calc(1.4 * var(--u)); font-weight: 500; color: var(--fg2); } .plug.more { box-shadow: inset 0 0 0 1px var(--edge); background: transparent; }
+.board { position: relative; } .board .said { position: absolute; left: calc(2 * var(--u)); right: calc(2 * var(--u)); bottom: calc(1.8 * var(--u)); z-index: 3; padding: calc(1.4 * var(--u)) calc(1.8 * var(--u)); border-radius: calc(1.4 * var(--u)); background: linear-gradient(rgba(var(--accent-rgb), .22), rgba(var(--accent-rgb), .22)), rgb(var(--bg-rgb)); color: var(--fg); pointer-events: none; }
+.console .card.deck { padding: calc(2 * var(--u)) calc(2.2 * var(--u)); }
+.hevery { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: calc(1.8 * var(--u)); } .hevery-h { display: flex; align-items: center; gap: calc(1.6 * var(--u)); }
+.hevery .hroom { margin: 0; } .hevery .hroom-h { margin-bottom: calc(.8 * var(--u)); padding-top: 0; padding-bottom: 0; } .hevery .htiles { gap: calc(1.2 * var(--u)); } .hevery > * { flex: none; } .hevery .htile { height: calc(10.4 * var(--u)); min-height: 0; padding: calc(1.6 * var(--u)) calc(2 * var(--u)); }
+@media (max-aspect-ratio: 1/1) { .console { display: flex; flex-direction: column; } .ccol { flex: 1 0 auto; } .ccol:first-child { flex-grow: 3; } }
+@media (max-aspect-ratio: 3/2) { .board .plug > svg { display: none; } }
+.console .nextup .nu-go { aspect-ratio: auto; min-width: 0; width: calc(12 * var(--u)); }
+@media (max-height: 440px) { .on-home .foot-row { display: none; } }      /* a phone on its side: the events make way for the controls */
+.hevery .htile { flex-direction: row; align-items: center; justify-content: flex-start; height: calc(8.4 * var(--u)); padding: 0 calc(1.8 * var(--u)); gap: calc(1.4 * var(--u)); } .hevery .hicon { flex: none; font-size: calc(2.8 * var(--u)); } .hevery .htext { flex: 1; min-width: 0; display: flex; flex-direction: column; } .hevery .htitle { font-size: calc(2 * var(--u)); } .hevery .hsub { font-size: calc(1.6 * var(--u)); }

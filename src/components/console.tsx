@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Device } from "@/lib/ha";
 import { suggest, type Habits, type Routine } from "@/lib/habits";
-import { currentOf, glowOf, masterOf, MOODS, moodColor, moodNow, moodOps, parseRoom, planOf, speakerRows, spread, stepWords, whenWords, type Speakers } from "@/lib/console";
+import { currentOf, glowOf, masterOf, MOODS, moodColor, moodNow, moodOps, parseRoom, plainName, planOf, speakerRows, spread, stepWords, whenWords, type Speakers } from "@/lib/console";
 import { heldBy, holdStacks, matchAll, matchWords, stackLights, stackName, type Match, type Running } from "@/lib/lightstacks";
 import { MAIN_SPEAKER } from "@/lib/speakers";
 import { mockHabits } from "@/lib/mock";
@@ -18,6 +18,7 @@ import { Icon } from "./Icon";
 import { ArtTile, Transport } from "./widgets";
 import { PlayEntry } from "./playpanel";
 import { RoomMap } from "./roommap";
+import { useFitted } from "./fitted";
 
 const MOCK = process.env.NEXT_PUBLIC_DASH_MOCK === "1";
 type Act = (body: Record<string, unknown>, final?: boolean) => void;
@@ -41,8 +42,8 @@ function useHabits(call: Call, speakers: string[], now: number): Habits | null |
 const SKIP = "dash-routine-skip";
 const skipKey = (r: Routine) => `${r.title}@${Math.round(r.at / 600e3)}`;
 
-export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; act: Act; running: Running | null; steady: boolean; onLights: (title: string, ids: string[], a: Rect) => void }) {
-  const { devices, lights, act } = p;
+export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; act: Act; running: Running | null; steady: boolean; onLights: (title: string, ids: string[], a: Rect) => void; onDevices: () => void }) {
+  const { devices, lights, act } = p, box = useFitted<HTMLElement>();
   const room = useMemo(() => parseRoom(p.ctx?.extra?.roomsound), [p.ctx?.extra?.roomsound]);
   const speakers = useMemo(() => speakerRows(p.home?.devices ?? devices, devices.filter((d) => d.kind === "media"), room?.speakers ?? []), [p.home?.devices, devices, room]);
   const every = useMemo(() => [...(speakers.main ? [speakers.main] : []), ...speakers.members, ...speakers.others], [speakers]);
@@ -51,15 +52,15 @@ export function Console(p: SceneProps & { devices: Device[]; lights: Device[]; a
   const cur = useMemo(() => currentOf(devices), [devices]);
   const routine = useMemo(() => suggest(habits, minute * 60e3, cur), [habits, minute, cur]);
   return (
-    <section className="console">
-      <div className="ccol">
+    <section ref={box} className="console fitted">
+      <div className="ccol" data-col>
         <NextUp r={routine} habits={habits} now={p.now} devices={devices} musicPlaying={!!p.music?.playing} act={act} control={p.control} />
         <MusicDeck {...p} speakers={speakers} />
         {room && <RoomMap room={room} speakers={every} act={act} />}
       </div>
-      <div className="ccol">
+      <div className="ccol" data-col>
         <Quick home={p.home} act={act} control={p.control} playing={!!p.music?.playing} />
-        <LightsBoard lights={lights} fans={devices.filter((d) => d.kind === "fan")} act={act} running={p.running} steady={p.steady} onLights={p.onLights} />
+        <LightsBoard lights={lights} fans={devices.filter((d) => d.kind === "fan")} act={act} running={p.running} steady={p.steady} onLights={p.onLights} onDevices={p.onDevices} />
       </div>
     </section>
   );
@@ -154,7 +155,7 @@ function Groove({ label, icon, value, onChange, master }: { label: string; icon:
   }, [onChange]);
   return (
     <div className={`groove ${master ? "master" : ""} ${drag != null ? "dragging" : ""}`}>
-      <div ref={ref} className="gtrack" role="slider" tabIndex={0} aria-label={`${label} volume`} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}
+      <div ref={ref} className="gtrack" role="slider" tabIndex={0} aria-label={`${label} ${icon === "fan" ? "speed" : "volume"}`} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}
         onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} from.current = { x: e.clientX, v: value }; }}
         onPointerMove={(e) => { if (from.current && Math.abs(e.clientX - from.current.x) > 3) move(e.clientX, false); }}
         onPointerUp={(e) => { if (from.current && Math.abs(e.clientX - from.current.x) > 3) move(e.clientX, true); from.current = null; setDrag(null); }}
@@ -168,7 +169,7 @@ function Groove({ label, icon, value, onChange, master }: { label: string; icon:
 }
 
 // ---------- the lights: the ones that look the same stack into one bar ----------
-function LightsBoard({ lights, fans, act, running, steady, onLights }: { lights: Device[]; fans: Device[]; act: Act; running: Running | null; steady: boolean; onLights: (title: string, ids: string[], a: Rect) => void }) {
+function LightsBoard({ lights, fans, act, running, steady, onLights, onDevices }: { lights: Device[]; fans: Device[]; act: Act; running: Running | null; steady: boolean; onLights: (title: string, ids: string[], a: Rect) => void; onDevices: () => void }) {
   const bulbs = useMemo(() => lights.filter((l) => l.kind === "light"), [lights]), plugs = lights.filter((l) => l.kind === "plug");
   const before = useRef<string[][]>([]);
   const stacks = useMemo(() => { const s = steady && before.current.length ? holdStacks(bulbs, before.current) : stackLights(bulbs, before.current); before.current = s.map((g) => g.map((l) => l.id)); return s; }, [bulbs, steady]);
@@ -180,13 +181,21 @@ function LightsBoard({ lights, fans, act, running, steady, onLights }: { lights:
   const bar = (ls: Device[], name: string) => <LightBar name={name} lights={ls} act={act} held={ls.some((l) => heldBy(running, l.id))} onHold={(a) => onLights(name, ls.map((l) => l.id), a)} />;
   return (
     <div className="card board">
-      <div className="board-h"><div className="cap">Lights</div><span style={{ flex: 1 }} /><button className="chip ghost" disabled={!!running} onClick={(e) => onLights("All lights", lights.map((l) => l.id), rectOf(e.currentTarget))}>All lights</button></div>
-      {running && <div className="holding" role="status"><Icon name={running.stop.op === "musicLights" ? "note" : "moon"} /><div className="holding-t"><b>{running.title}</b><span>{running.why}</span></div><button className="chip" onClick={() => act(running.stop)}>Stop</button></div>}
+      {running
+        ? <div className="holding" role="status"><Icon name={running.stop.op === "musicLights" ? "note" : "moon"} /><div className="holding-t"><b className="fit">{running.title}</b><span className="fit">{running.why}</span></div><button className="chip" onClick={() => act(running.stop)}>Stop</button></div>
+        : <div className="board-h" data-row>
+            {MOODS.map((m) => (
+              <button key={m.id} className={`mood ${mood === m.id ? "on" : ""}`} onClick={() => moodOps(m.id, lights).forEach((b) => act(b))} style={{ ["--mc" as string]: moodColor(m.k), ["--mo" as string]: String(0.25 + m.pct / 133) }}>
+                {m.pct > 0 && <span className="mood-dot" />}{m.label}
+              </button>
+            ))}
+            <button className="mood more" onClick={(e) => onLights("All lights", lights.map((l) => l.id), rectOf(e.currentTarget))}>All lights</button>
+          </div>}
       <div className="bars">
         {stacks.map((s) => {
           const id = s[0].id, many = s.length > 1, isOpen = many && open.includes(id), name = stackName(s, bulbs), m = running ? null : matchAll(s[0], bulbs);
           return (
-            <div key={id} className="lstack">
+            <div key={id} className={`lstack ${isOpen ? "open" : ""}`}>
               <div className="gstack">
                 {many ? <div className={`pile ${s.some((l) => heldBy(running, l.id)) ? "held" : ""}`} data-n={Math.min(3, s.length)}>{bar(s, name)}</div> : bar(s, name)}
                 {!!m?.ops.length && <button className="setall" onClick={() => setAll(m)} aria-label={`Set all lights to the color and brightness of ${name}`} style={{ ["--mc" as string]: tintFor(s[0]) }}><i /><span>Set all to this</span></button>}
@@ -198,28 +207,18 @@ function LightsBoard({ lights, fans, act, running, steady, onLights }: { lights:
         })}
       </div>
       {said && <div className="small said" role="status">{said}</div>}
-      <div className={`moods ${running ? "held" : ""}`}>
-        {MOODS.map((m) => (
-          <button key={m.id} disabled={!!running} className={`mood ${mood === m.id ? "on" : ""}`} onClick={() => moodOps(m.id, lights).forEach((b) => act(b))} style={{ ["--mc" as string]: moodColor(m.k), ["--mo" as string]: String(0.25 + m.pct / 133) }}>
-            <span className="mood-dot" />{m.label}
-          </button>
-        ))}
-      </div>
-      {fans.length > 0 && <>
-        <div className="cap board-sub">Fan</div>
-        {fans.map((f) => {
+      {fans.map((f) => {
           const steps = f.speedCount && f.speedCount > 1 ? f.speedCount : 0;
           const set = (v: number, fin: boolean) => act({ op: "fan", id: f.id, pct: Math.round((steps ? Math.round(v * steps) / steps : v) * 100) }, fin);
-          return <div key={f.id} className="gstack">
-            <Groove label={f.name} icon="fan" value={f.on ? f.percentage ?? 1 : 0} onChange={set} />
+          return <div key={f.id} className="gstack fanrow">
+            <Groove label={plainName(f.name)} icon="fan" value={f.on ? f.percentage ?? 1 : 0} onChange={set} />
             <button className={`gopen ${f.on ? "on" : ""}`} onClick={() => act({ op: "toggle", id: f.id, on: !f.on })}>{f.on ? "On" : "Off"}</button>
           </div>;
-        })}
-      </>}
-      {plugs.length > 0 && <>
-        <div className="cap board-sub">Plugs</div>
-        <div className="plugs">{plugs.map((d) => <button key={d.id} className={`plug ${d.on ? "on" : ""}`} onClick={() => act({ op: "toggle", id: d.id, on: !d.on })}><Icon name="bolt" /><span className="pname">{d.name}</span><span className="small">{d.on ? "On" : "Off"}</span></button>)}</div>
-      </>}
+      })}
+      <div className="plugs" style={{ ["--cols" as string]: String(plugs.length < 4 ? plugs.length + 1 : Math.ceil((plugs.length + 1) / 2)) }}>
+        {plugs.map((d) => <button key={d.id} className={`plug ${d.on ? "on" : ""}`} aria-pressed={d.on} onClick={() => act({ op: "toggle", id: d.id, on: !d.on })}><Icon name="bolt" /><span className="ptext"><span className="pname fit">{plainName(d.name)}</span><span className="pstate">{d.on ? "On" : "Off"}</span></span></button>)}
+        <button className="plug more" onClick={onDevices}><Icon name="home" /><span className="ptext"><span className="pname fit">Every device</span></span></button>
+      </div>
     </div>
   );
 }
@@ -252,7 +251,7 @@ function LightBar({ name, lights, act, held, onHold }: { name: string; lights: D
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } else if (d && dim.length && lit) { e.preventDefault(); act({ op: "brightness", ids: dim, pct: Math.max(1, Math.min(100, (level + d) * 100)) }); }
       }}>
       <i className="rglow" style={{ width: `${Math.max(lit ? 8 : 0, shown * 100)}%` }} />
-      <span className="rname">{name}</span>
+      <span className="rname" data-fit>{name}</span>
       <span className="rsub">{lit || local != null ? (dim.length ? `${Math.round(shown * 100)}%` : "On") : "Off"}</span>
     </div>
   );

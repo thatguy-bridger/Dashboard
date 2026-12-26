@@ -65,3 +65,8 @@ test("room balance: with a speaker away the others keep their share and the loud
   for (const x of [0.2, 1.8]) { const l = roomBalance(r, x, 0.5, 0.3, ["A", "B"]); assert.ok(Math.abs((l.A + l.B) / 2 - 0.3) <= 0.01, `${x}: ${l.A} ${l.B}`); assert.ok(Math.abs(l.B / l.A - 1.5) < 0.06); }
   assert.deepEqual(roomBalance(r, 0.2, 0.5, 0, ["A"]), { A: 0 });
 });
+
+test("plain name: the serial number goes, ordinary names stay", async () => {
+  const { plainName } = await import("./console.ts");
+  assert.equal(plainName("Outdoor Plug 7C78B27301C2 Plug 4"), "Outdoor Plug 4"); assert.equal(plainName("Plug 1"), "Plug 1"); assert.equal(plainName("Smart Ceiling Fan"), "Smart Ceiling Fan"); assert.equal(plainName("7C78B27301C2"), "7C78B27301C2");
+});

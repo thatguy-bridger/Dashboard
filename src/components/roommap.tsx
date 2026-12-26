@@ -1,10 +1,11 @@
 "use client";
 // The room, drawn the way Permuta draws it (Music → Room) in its true shape: the floor with its faint dots, the bed, desk and chairs, the speakers with a ring for how loud each is,
 // and the pin with its glow. Drag the pin, or tap a chair, the bed or a saved spot, and the speakers even out there.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Device } from "@/lib/ha";
 import { roomBalance, type RoomSound } from "@/lib/console";
 import { dotsOf, drawAt, feet, landing, placeNames, placesOf, REACH, standingOn, type Tag } from "@/lib/roommap";
+import { contain } from "@/lib/noscroll";
 import { norm } from "@/lib/speakers";
 
 type Act = (body: Record<string, unknown>, final?: boolean) => void;
@@ -19,12 +20,18 @@ export function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: De
   const [pin, setPin] = useState(room.pin), [moving, setMoving] = useState(false);
   useEffect(() => { setPin(room.pin); }, [room.pin.x, room.pin.y]);   // eslint-disable-line react-hooks/exhaustive-deps
   const floor = useRef<HTMLDivElement>(null), last = useRef(0);
-  const [across, setAcross] = useState(64);                                   // the floor's width in units, to know how much room the names have
-  useEffect(() => {
-    const el = floor.current; if (!el || typeof ResizeObserver === "undefined") return;
-    const run = () => setAcross(el.clientWidth / Math.max(Math.min(window.innerWidth, window.innerHeight) / 100, 5.4));
-    run(); const ro = new ResizeObserver(run); ro.observe(el); return () => ro.disconnect();
-  }, []);
+  // the floor is the biggest one of the room's shape that fits in the card, whatever height the card gets; its icons and names shrink with it when it's small
+  const wrap = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 0, h: 0, u: 8 }), ratio = room.w / room.d;
+  useLayoutEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const run = () => {
+      const cs = getComputedStyle(el), top = parseFloat(cs.paddingTop), side = parseFloat(cs.paddingLeft), u = side / 2, f = contain(el.clientWidth - 2 * side, el.clientHeight - top, ratio);
+      const next = { ...f, u: u * Math.max(0.7, Math.min(1.15, f.w / (u * 52))) };
+      setSize((s) => (Math.abs(s.w - next.w) < 0.5 && Math.abs(s.h - next.h) < 0.5 && Math.abs(s.u - next.u) < 0.02 ? s : next));
+    };
+    run(); if (typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(run); ro.observe(el); return () => ro.disconnect();
+  }, [ratio]);
+  const across = size.w > 0 ? size.w / size.u : 64;                           // the floor's width in units, to know how much room the names have
 
   // ----- moving the pin. The overall loudness is taken when the finger goes down, so it doesn't drift while the balance changes under it. -----
   const grip = useRef<{ x: number; y: number; master: number; moved: boolean } | null>(null);
@@ -60,15 +67,15 @@ export function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: De
   const put = (x: number, y: number) => ({ left: `${(x / across) * 100}%`, top: `${(y / (room.d * k)) * 100}%` });
 
   return (
-    <div className={`card roommap ${ready ? "" : "off"}`} style={{ ["--ratio" as string]: String(room.w / room.d) }}>
-      <div className="rm-wrap">
+    <div className={`card roommap ${ready ? "" : "off"}`} >
+      <div ref={wrap} className="rm-wrap">
+       <div className="rm-fit" style={{ width: size.w, height: size.h, ["--u" as string]: `${size.u}px` }}>
         <span className="rm-len top">{feet(room.w)}</span><span className="rm-len left"><i>{feet(room.d)}</i></span>
         <div ref={floor} className={`rm-floor ${moving ? "moving" : ""}`} role="group" aria-label={`The room. The speakers are even at ${here?.name ?? "the pin"}`} tabIndex={0} onKeyDown={step}
           onPointerDown={(e) => { if (!ready || e.button > 0) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} grip.current = { x: e.clientX, y: e.clientY, master, moved: false }; setMoving(true); go(at(e, true), master, false); }}
           onPointerMove={(e) => { const g = grip.current; if (!g) return; if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return; g.moved = true; go(at(e, false), g.master, false); }}
           onPointerUp={(e) => { const g = grip.current; if (!g) return; grip.current = null; setMoving(false); go(at(e, !g.moved), g.master, true); }}
           onPointerCancel={() => { const g = grip.current; if (!g) return; grip.current = null; setMoving(false); send(pin, g.master, true); }}>
-          <div className="rm-shape" style={{ paddingTop: `${(room.d / room.w) * 100}%` }} />
           <svg className="rm-draw" viewBox={`0 0 ${room.w} ${room.d}`} aria-hidden>
             <defs><radialGradient id="rm-glow" gradientUnits="userSpaceOnUse" cx={dot.x / k} cy={dot.y / k} r={1.1}><stop offset="0" stopColor="var(--accent)" stopOpacity={ready ? 0.3 : 0.14} /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></radialGradient></defs>
             <rect width={room.w} height={room.d} fill="url(#rm-glow)" />
@@ -95,6 +102,7 @@ export function RoomMap({ room, speakers, act }: { room: RoomSound; speakers: De
           <span className={`rm-pin ${here ? "on" : ""}`} style={put(dot.x, dot.y)}>{here && <Glyph kind={here.kind} />}</span>
           {!ready && <span className="rm-wait">Play music to move the pin</span>}
         </div>
+       </div>
       </div>
     </div>
   );
