@@ -42,6 +42,7 @@ export type SceneInput = {
   apiOk: boolean;             // the last request to our own server worked
   hasData: boolean;           // at least one successful load so far
   musicLights?: boolean;      // the music lights are on: the Music page takes priority, even if nothing is playing yet
+  bedAt?: number | null;      // when the Night routine last ran, epoch ms
   config?: SceneConfig | null;
 };
 
@@ -96,6 +97,13 @@ export function busyDay(events: Ev[], now: number, c: Required<SceneConfig>): bo
   return left.length >= c.dayMinEvents || left.some((e) => e.kind != null && c.dayKinds.includes(e.kind));
 }
 
+/** Good night was said this evening, and it isn't morning yet. An afternoon run doesn't count. */
+export function inBed(bedAt: number | null | undefined, now: number, c: Required<SceneConfig>): boolean {
+  if (!bedAt || bedAt > now + 60000 || now - bedAt > 11 * 3600000) return false;
+  const said = new Date(bedAt).getHours(), h = new Date(now).getHours();
+  return (said >= 19 || said < 5) && (h >= 19 || h < c.nightEnd) && !inWindow(h, c.morningStart, c.morningEnd);
+}
+
 export function decide(input: SceneInput, prev?: SceneId | null): Decision {
   const c = resolveConfig(input.config);
   const d = new Date(input.now);
@@ -122,12 +130,13 @@ export function decide(input: SceneInput, prev?: SceneId | null): Decision {
     if (m.playing) reasons.music = "music is playing";
     else if (m.at != null && input.now - m.at < c.musicHoldSec * 1000) reasons.music = "music paused a moment ago";
   }
-  const night = inWindow(hour, c.nightStart, c.nightEnd);
+  const bed = inBed(input.bedAt, input.now, c), night = bed || inWindow(hour, c.nightStart, c.nightEnd);
   const morning = !night && inWindow(hour, c.morningStart, c.morningEnd);
   // Lights left in music mode with nothing playing don't take the screen (it shows what's coming up); a song playing always wins.
   // config:screen.musicLightsShowMusic = true brings back the old rule (the Music page offers to start something), never in the morning.
   if (input.musicLights && (input.config as Record<string, unknown> | null | undefined)?.musicLightsShowMusic === true && !stale && reasons.music === undefined && !morning) reasons.music = "music lights are on";
   if (night) reasons.night = `night hours (${c.nightStart}:00–${c.nightEnd}:00)`;
+  if (bed) { reasons.night = "you said good night"; delete reasons.music; }          // music left on to fall asleep to doesn't light the screen
   if (morning) reasons.morning = `morning (${c.morningStart}:00–${c.morningEnd}:00)`;
   if (busyDay(input.events, input.now, c)) reasons.day = "a busy day: the timeline";
   reasons.idle = "nothing else applies";

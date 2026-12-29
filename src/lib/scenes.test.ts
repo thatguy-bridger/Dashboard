@@ -141,3 +141,12 @@ test("a school morning shows the morning (weather first) before the busy-day tim
   assert.equal(decide(base(m, { events: school })).scene, "morning");
   assert.equal(decide(base(at(10), { events: school.map((e) => ({ ...e, start: e.start + 9000, end: e.end + 9000 })) })).scene, "day");
 });
+
+test("good night puts the screen to sleep, over music, until morning", () => {
+  const song = { playing: true, track: "x", at: at(21, 30) }, day = 24 * 3600000;
+  assert.equal(decide(base(at(21, 30), { music: song })).scene, "music");
+  const d = decide(base(at(21, 30), { music: song, bedAt: at(21, 20) })); assert.equal(d.scene, "night"); assert.equal(d.reason, "you said good night"); assert.ok(d.dim > 0.5);
+  assert.notEqual(decide(base(at(9), { bedAt: at(21, 20) - day })).scene, "night", "not the next day");
+  assert.notEqual(decide(base(at(16), { bedAt: at(15, 50) })).scene, "night", "an afternoon run doesn't count");
+  assert.equal(decide(base(at(21, 30), { bedAt: at(21, 20), events: [ev(at(21, 30), 5)] })).scene, "soon", "what's about to start still shows");
+});
