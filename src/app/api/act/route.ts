@@ -39,6 +39,7 @@ export async function POST(req: Request) {
     case "preset": if (b.id && b.name) ok = await call("fan", "set_preset_mode", { entity_id: b.id, preset_mode: b.name }); break;
     case "media": if (b.id && b.action) ok = await call("media_player", b.action === "next" ? "media_next_track" : b.action === "previous" ? "media_previous_track" : b.action === "pause" ? "media_pause" : "media_play", { entity_id: b.id }); break;
     case "volume": if (b.id && b.level != null) ok = await call("media_player", "volume_set", { entity_id: b.id, volume_level: b.level }); break;
+    case "source": if (b.id && /^media_player\.[a-z0-9_]{1,80}$/.test(b.id) && b.name && b.name.length < 80) ok = await call("media_player", "select_source", { entity_id: b.id, source: b.name }); break;
     case "musicLights": ok = await call("input_boolean", b.on ? "turn_on" : "turn_off", { entity_id: "input_boolean.home_base_music_lights" }); await keeper({ pin: pinOf(req), soon: true }); break;
     case "scene":
       if (b.name === "night") ok = await call("script", "turn_on", { entity_id: "script.home_base_night", variables: { volume: 20 } });

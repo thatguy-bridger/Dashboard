@@ -3,6 +3,7 @@ export type Device = {
   brightness?: number; dimmable: boolean; supportsColor?: boolean; color?: [number, number]; kelvin?: number; kelvinRange?: [number, number];
   percentage?: number; speedCount?: number; oscillating?: boolean; direction?: string; presets?: string[]; preset?: string;
   playing?: boolean; volume?: number; title?: string; artist?: string;
+  tv?: boolean; source?: string; sources?: string[]; can?: number;          // can: what Home Assistant says a player can do
 };
 export type Home = { configured: boolean; reachable: boolean; devices: Device[]; away: boolean; musicLights: boolean; rooms: string[]; running?: string[]; bedAt?: number; problem?: string };   // running: Night, leaving or returning while its script is still at work; problem: why Home Assistant gave no devices, in plain words
 
@@ -42,7 +43,8 @@ function device(s: State): Device | null {
     if (f & 4 || a.direction != null) d.direction = a.direction;
     return d;
   }
-  if (domain === "media_player") return { id: s.entity_id, name, kind: "media", room: "Speakers", on: s.state !== "off", dimmable: false, playing: s.state === "playing", volume: a.volume_level, title: a.media_title, artist: a.media_artist };
+  if (domain === "media_player") return { id: s.entity_id, name, kind: "media", room: "Speakers", on: s.state !== "off", dimmable: false, playing: s.state === "playing", volume: a.volume_level, title: a.media_title, artist: a.media_artist,
+    ...(a.device_class === "tv" || (/\b(tv|television)\b/i.test(name)) ? { tv: true, source: a.source, sources: Array.isArray(a.source_list) ? a.source_list.slice(0, 20) : undefined } : {}), can: a.supported_features };
   return null;
 }
 
